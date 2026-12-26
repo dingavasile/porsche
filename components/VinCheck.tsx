@@ -7,11 +7,11 @@ import CarCard, { carName } from "./CarCard";
 import Faq from "./Faq";
 
 const PARTS: [string, string, string, number, number][] = [
-  ["a", "Producătorul", "Primele trei caractere arată cine a construit mașina și în ce regiune este înregistrat.", 0, 3],
-  ["b", "Modelul", "Următoarele șase descriu caroseria, motorul și echiparea. Mărcile europene completează des cu litera Z.", 3, 9],
-  ["c", "Exemplarul", "Ultimele opt identifică mașina: anul de model, fabrica și numărul de serie.", 9, 17],
+  ["a", "Producătorul", "Cine a construit mașina și în ce regiune este înregistrat.", 0, 3],
+  ["b", "Modelul", "Caroseria și motorul. Mărcile europene completează des cu Z.", 3, 9],
+  ["c", "Exemplarul", "Anul de model, fabrica și numărul de serie al mașinii.", 9, 17],
 ];
-const PLACES = [["În talon", "La rubrica E din certificatul de înmatriculare."], ["La baza parbrizului", "Pe o plăcuță vizibilă din exterior, de obicei pe partea șoferului."], ["Pe stâlpul ușii", "Pe eticheta producătorului, lângă presiunea din anvelope."], ["Pe caroserie", "Ștanțată în metal, sub capotă sau sub mocheta din dreapta. Locul diferă după marcă."]];
+const PLACES = [["În talon", "La rubrica E din certificatul de înmatriculare al mașinii."], ["La baza parbrizului", "Pe o plăcuță vizibilă din exterior, de obicei pe partea șoferului."], ["Pe stâlpul ușii", "Pe eticheta producătorului, vizibilă când deschizi portiera din față."], ["Pe caroserie", "Ștanțată în metal, sub capotă sau sub mochetă, în funcție de marcă."]];
 const CHECKS = [["Compară toate seriile", "Seria din talon, de pe parbriz și de pe caroserie trebuie să fie identice, fără urme de intervenție."], ["Cere istoricul de kilometri", "RAR păstrează rulajele citite la inspecții. Compară-le cu bordul și cu facturile de service."], ["Verifică ITP și RCA", "Cere documentele și verifică dacă sunt valabile la data la care ridici mașina."], ["Caută daune și service", "Cere facturi și dosare de daună. O reprezentanță poate confirma intervențiile făcute în rețea."], ["Mergi la o inspecție", "Un service ales de tine măsoară vopseaua, citește erorile și verifică mașina pe elevator."], ["Verifică vânzătorul", "Numele din talon trebuie să fie al vânzătorului sau al celui care l-a împuternicit prin procură."]];
 
 export default function VinCheck() {
@@ -26,8 +26,8 @@ export default function VinCheck() {
           <div className="row"><button className="btn">Verifică seria</button><button type="button" className="btn line" onClick={() => { setV("WP0ZZZ99ZPS000101"); run("WP0ZZZ99ZPS000101"); }}>Încearcă un exemplu</button></div>
         </form></div>
       <div className="vin" role="img" aria-label="Structura seriei: 3 caractere pentru producător, 6 pentru model, 8 pentru exemplar">
-        <div className="vin-row">{Array.from({ length: 17 }, (_, i) => <span key={i} className={`${i < 3 ? "a" : i < 9 ? "b" : "c"} ${typed[i] ? "on" : ""}`}>{typed[i] ?? i + 1}</span>)}</div>
-        <div className="vin-key">{PARTS.map(([k, t, x, a, b]) => <div key={k} className={k}><strong>{t}</strong><span className="soft small num">Caracterele {a + 1}-{b}</span><p className="soft">{x}</p></div>)}</div>
+        <div className="vin-row">{PARTS.map(([k, , , a, b]) => <div key={k} className={k} style={{ flexGrow: b - a }}>{Array.from({ length: b - a }, (_, n) => a + n).map((i) => <span key={i} className={typed[i] ? "on" : ""}>{typed[i] ?? i + 1}</span>)}</div>)}</div>
+        <div className="vin-key">{PARTS.map(([k, t, x, a, b]) => <div key={k} className={k}><strong>{t}</strong><span className="soft num">{a + 1}-{b}</span><p className="soft">{x}</p></div>)}</div>
       </div>
     </div>
     <div aria-live="polite">{d && <section className="wrap band"><div className="head"><div><h2 className="num">{vin}</h2><p className="soft">Formatul este corect. Datele de mai jos sunt citite din serie, nu dintr-un registru.</p></div></div>
