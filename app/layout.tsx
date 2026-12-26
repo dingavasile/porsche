@@ -8,7 +8,7 @@ import "./globals.css";
 const font = Archivo({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font", display: "swap" });
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: `${SITE.name}: mașini premium de vânzare`, template: `%s | ${SITE.name}` },
+  title: { default: `${SITE.name} Demo: mașini premium de vânzare`, template: `%s | ${SITE.name} Demo` },
   description: SITE.description,
   // Prototip cu anunțuri demo: se scoate la lansare.
   robots: { index: false, follow: false },
