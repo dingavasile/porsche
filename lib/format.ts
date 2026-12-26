@@ -9,7 +9,7 @@ export const plural = (n: number, one: string, many: string) => {
 };
 export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 export const photoUrl = (id: string, w: number) =>
-  id.startsWith("data:") ? id : `https://images.unsplash.com/photo-${id}?w=${w}&q=75&auto=format&fit=crop`;
+  /^(data|https?):/.test(id) ? id : `https://images.unsplash.com/photo-${id}?w=${w}&q=75&auto=format&fit=crop`;
 
 /** Cifra de control a CUI-ului românesc (nu confirmă că firma există). */
 export function validCui(raw: string) {

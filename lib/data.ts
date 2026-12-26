@@ -11,7 +11,7 @@ export type Car = {
   fuel: Fuel; body: Body; hp: number; accel?: number; gearbox: "Automată" | "Manuală"; color: string; city: string;
   sellerId: string; sellerName: string; sellerKind: SellerKind; phone: string;
   photos: string[]; text: string; vin?: string; owners?: number; history?: HistoryItem[];
-  promoted?: boolean; status: Status; rejectReason?: string;
+  promoted?: boolean; example?: boolean; status: Status; rejectReason?: string;
   auction?: { start: number; endsInHours: number }; createdAt: number;
 };
 export type Dealer = { id: string; name: string; city: string; since: number; about: string; photo: string; verified: boolean };

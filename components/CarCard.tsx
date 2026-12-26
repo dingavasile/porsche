@@ -18,7 +18,7 @@ export default function CarCard({ car, sizes = "(max-width: 700px) 100vw, 33vw",
   return (
     <article className="card">
       <div className="shot"><Photo id={car.photos[0]} alt={`${carName(car)}, ${car.color.toLowerCase()}`} sizes={sizes} eager={eager} />
-        {car.auction ? <span className="tag num"><Countdown car={car} /></span> : car.promoted && <span className="tag">Promovat</span>}</div>
+        {car.example ? <span className="tag">Exemplu</span> : car.auction ? <span className="tag num"><Countdown car={car} /></span> : car.promoted && <span className="tag">Promovat</span>}</div>
       <FavButton id={car.id} name={carName(car)} />
       <div className="stack" style={{ gap: 6 }}>
         <h3><Link href={`/masini/${car.id}`}>{carName(car)}</Link></h3>

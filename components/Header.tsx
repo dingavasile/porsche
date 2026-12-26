@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SITE } from "@/lib/site";
+import { LIVE } from "@/lib/live";
 import { actions, type Role, useStore } from "@/lib/store";
 import { Close, Heart, Menu, User } from "./Icons";
 
@@ -11,7 +12,7 @@ const ROLES: [Role, string][] = [["vizitator", "Vizitator"], ["fizic", "Persoan�
 
 export default function Header() {
   const path = usePathname();
-  const { favs, role } = useStore();
+  const { favs, role, me } = useStore();
   const [open, setOpen] = useState(false);
   const roleName = role === "vizitator" ? "Cont" : ROLES.find((r) => r[0] === role)![1];
   const menu = useRef<HTMLDetailsElement>(null);
@@ -32,7 +33,7 @@ export default function Header() {
         </nav>
         <div className="tools">
           <Link href="/favorite" className="icon" aria-label={`Favorite: ${favs.length}`}><Heart />{favs.length > 0 && <b>{favs.length}</b>}</Link>
-          <details className="role" ref={menu}>
+          {LIVE ? <Link href="/cont" className="acc" aria-label={me ? "Contul meu" : "Intră în cont"}><User /><span>{me ? "Contul meu" : "Intră în cont"}</span></Link> : <details className="role" ref={menu}>
             <summary aria-label={roleName}><User /><span>{roleName}</span></summary>
             <div className="pop">
               <p>Prototip: alege cu ce rol vezi site-ul.</p>
@@ -40,7 +41,7 @@ export default function Header() {
               {(role === "fizic" || role === "dealer") && <Link href="/cont" onClick={close}><strong>Deschide contul</strong></Link>}
               {role === "admin" && <Link href="/admin" onClick={close}><strong>Deschide administrarea</strong></Link>}
             </div>
-          </details>
+          </details>}
           <button className="icon burger" aria-expanded={open} aria-controls="meniu" aria-label={open ? "Închide meniul" : "Deschide meniul"} onClick={() => setOpen(!open)}>{open ? <Close /> : <Menu />}</button>
         </div>
       </div>

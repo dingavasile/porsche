@@ -3,19 +3,22 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Car } from "@/lib/data";
 import { eur, km, num } from "@/lib/format";
-import { actions, BID_STEP, currentSeller, topBid, useStore } from "@/lib/store";
+import { LIVE, phoneOf, useLive } from "@/lib/live";
+import { actions, BID_STEP, topBid, useStore } from "@/lib/store";
 import CarCard, { carName, FavButton } from "./CarCard";
 import Ask from "./Ask";
 import Countdown, { useLeft } from "./Countdown";
+import { LoadError } from "./LiveAccount";
 import Finance from "./Finance";
 import Photo from "./Photo";
 
 export default function Detail({ id }: { id: string }) {
-  const { allCars, live, role, ready, dealers } = useStore();
+  const { allCars, live, role, me, ready, dealers } = useStore(), { error } = useLive();
   const [shot, setShot] = useState(0);
   const car = allCars.find((c) => c.id === id);
   if (!car && !ready) return <div className="wrap page"><p role="status">Se încarcă anunțul.</p></div>;
-  const mine = car && currentSeller(role)?.id === car.sellerId;
+  const mine = car && me?.id === car.sellerId;
+  if (!car && error) return <div className="wrap page"><LoadError /></div>;
   if (!car || (car.status !== "activ" && car.status !== "vandut" && !mine && role !== "admin"))
     return <div className="wrap page"><div className="empty"><h1>Anunțul nu este disponibil</h1><p className="lead">A fost retras sau așteaptă aprobarea unui administrator.</p><Link className="btn" href="/masini">Vezi mașinile disponibile</Link></div></div>;
   const name = carName(car), dealer = dealers.find((d) => d.id === car.sellerId);
@@ -47,12 +50,17 @@ export default function Detail({ id }: { id: string }) {
           {car.status === "in_asteptare" && <p className="note wait">Previzualizare. Anunțul așteaptă aprobarea.</p>}
           {car.status === "respins" && <p className="note wait">Anunț respins: {car.rejectReason}</p>}
           {car.status === "vandut" ? <p className="note">Mașina a fost vândută.</p> : mine ? <><p className="note">Acesta este anunțul tău.</p><Link className="btn line" href="/cont">Administrează anunțul</Link></>
-            : car.status === "activ" && <>{car.auction && <BidForm car={car} />}<Contact car={car} /></>}
+            : car.example ? <p className="note">Anunț de exemplu. Mașina și vânzătorul sunt fictivi.</p>
+            : LIVE ? car.status === "activ" && <Phone id={car.id} /> : car.status === "activ" && <>{car.auction && <BidForm car={car} />}<Contact car={car} /></>}
         </aside>
       </div>
       <section className="wrap section"><h2 style={{ marginBottom: 32 }}>Mașini apropiate</h2><div className="grid">{near.map((c) => <CarCard key={c.id} car={c} />)}</div></section>
     </>
   );
+}
+function Phone({ id }: { id: string }) {
+  const [tel, setTel] = useState(""), [err, setErr] = useState(false);
+  return tel ? <a className="btn num" href={`tel:${tel}`}>{tel}</a> : <><button className="btn" onClick={async () => { const t = await phoneOf(id); setTel(t); setErr(!t); }}>Arată telefonul</button>{err && <p className="err" role="alert">Telefonul nu a putut fi încărcat. Încearcă din nou.</p>}</>;
 }
 function AuctionHead({ car }: { car: Car }) {
   const { bids } = useStore(); const b = bids[car.id] ?? [];

@@ -19,6 +19,7 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset
 .head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(24px,3vw,44px)}
 .head>div{display:grid;gap:12px}
 .stack{display:grid;gap:16px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.auth{max-width:440px;gap:24px}.auth .btn{width:100%}.auth img{background:#fff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:10px 16px;z-index:99}
 
@@ -41,6 +42,8 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset
 .tools{display:flex;align-items:center;gap:8px}
 .icon{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:50%;position:relative}
 .icon b{position:absolute;top:3px;right:1px;min-width:18px;height:18px;border-radius:9px;background:var(--green);color:#fff;font-size:.7rem;line-height:18px;text-align:center;font-weight:600}
+.acc{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:6px;font-size:.9rem;white-space:nowrap}
+@media(max-width:480px){.acc span{display:none}.acc{border:0;padding:0 8px}}
 .role{position:relative}.role summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border:1px solid currentColor;border-radius:6px;font-size:.9rem;white-space:nowrap}
 .role summary::-webkit-details-marker{display:none}
 .pop{position:absolute;right:0;top:calc(100% + 8px);width:280px;background:#fff;color:var(--ink);border-radius:var(--r);box-shadow:0 18px 50px #0d0f1030;padding:10px;display:grid;z-index:30;transform-origin:top right;transition:opacity 160ms var(--ease),transform 160ms var(--ease)}

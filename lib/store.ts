@@ -1,11 +1,13 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
 import { type Car, type Deal, DEALERS, DEFAULT_DEALS, PRIVATE_USER, SEED_CARS } from "./data";
+import { LIVE, useLive } from "./live";
 
 /**
- * Starea prototipului trăiește în localStorage. La trecerea pe producție,
- * funcțiile din `actions` se înlocuiesc cu apeluri către server.
+ * Starea prototipului trăiește în localStorage. Cu Supabase conectat (LIVE), conturile și
+ * anunțurile vin din lib/live.ts, iar mașinile demo rămân doar ca exemple.
  */
+const EXAMPLES = SEED_CARS.filter((c) => c.status === "activ").map((c) => ({ ...c, example: true }));
 export type Role = "vizitator" | "fizic" | "dealer" | "admin";
 export type Lead = { id: string; carId: string; kind: "mesaj" | "vizionare"; name: string; phone: string; text: string; date?: string; at: number };
 export type Bid = { amount: number; mine: boolean; at: number };
@@ -38,11 +40,15 @@ function subscribe(f: () => void) {
   return () => { subs.delete(f); window.removeEventListener("storage", onStorage); };
 }
 export function useStore() {
+  const l = useLive();
   const s = useSyncExternalStore(subscribe, () => { if (!loaded) load(); return state; }, () => initial);
-  const cars = useMemo(() => [...s.cars, ...SEED_CARS].map((c) => (s.patches[c.id] ? { ...c, ...s.patches[c.id] } : c)), [s.cars, s.patches]);
+  const cars = useMemo(() => LIVE ? [...l.cars, ...EXAMPLES] : [...s.cars, ...SEED_CARS].map((c) => (s.patches[c.id] ? { ...c, ...s.patches[c.id] } : c)), [s.cars, s.patches, l.cars]);
   const dealers = useMemo(() => DEALERS.map((d) => ({ ...d, verified: s.verified[d.id] ?? d.verified })), [s.verified]);
-  return { ...s, ready: s.startedAt > 0, allCars: cars, live: useMemo(() => cars.filter((c) => c.status === "activ"), [cars]), dealers };
+  const role: Role = !LIVE ? s.role : l.admin ? "admin" : "vizitator";
+  const me = LIVE ? l.profile : currentSeller(s.role);
+  return { ...s, role, me, bids: LIVE ? NO_BIDS : s.bids, ready: LIVE ? l.ready : s.startedAt > 0, allCars: cars, live: useMemo(() => cars.filter((c) => c.status === "activ"), [cars]), dealers };
 }
+const NO_BIDS: Record<string, Bid[]> = {};
 const uid = () => Math.random().toString(36).slice(2, 9);
 export const actions = {
   setRole: (role: Role) => set(() => ({ role })),
