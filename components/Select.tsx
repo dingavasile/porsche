@@ -53,7 +53,7 @@ export default function Select({ label, options, value, defaultValue = "", name,
       <button type="button" className="trigger" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={`${id}b`} aria-labelledby={`${id}l ${id}v`}
         aria-activedescendant={open ? `${id}o${at}` : undefined} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}><span id={`${id}v`}>{opts[picked]?.[1]}</span><Chevron /></button>
       {name && <input type="hidden" name={name} value={now} />}
-      <ul ref={list} id={`${id}b`} role="listbox" aria-labelledby={`${id}l`} hidden={!open} className={`menu ${up ? "up" : ""}`}>
+      <ul ref={list} id={`${id}b`} role="listbox" aria-labelledby={`${id}l`} hidden={!open} className={`menu ${up ? "up" : ""} ${opts.length > 7 ? "long" : ""}`}>
         {opts.map(([v, l], i) => <li key={v} id={`${id}o${i}`} role="option" aria-selected={i === picked} data-at={i === at || undefined} onPointerMove={() => i !== at && setAt(i)} onClick={() => pick(i)}><span>{l}</span>{i === picked && <Check />}</li>)}
       </ul>
     </div>

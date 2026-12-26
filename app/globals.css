@@ -170,4 +170,7 @@ main summary{list-style:none;cursor:pointer;display:flex;justify-content:space-b
 .pass{position:relative;display:block}.field .pass input{padding-right:84px}.pass button{position:absolute;right:4px;top:4px;height:40px;padding:0 12px;border:0;border-radius:5px;background:#fff;font-size:.88rem;font-weight:540;color:var(--soft)}@media(hover:hover){.pass button:hover{color:var(--ink);background:var(--mist)}}
 @media(min-width:1101px){.item>.row{flex-wrap:nowrap}}@media(max-width:1100px){.acct .item{grid-template-columns:110px 1fr}.acct .item>.row{grid-column:1/-1}.acct .item>img,.acct .item>.noimg{width:110px;height:76px}}
 @media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stats div{padding-block:14px}}
+.menu.long{padding-right:0}
+.q .menu{top:calc(100% + 16px);left:-1px;min-width:calc(100% + 1px)}.q .menu.up{top:auto;bottom:calc(100% + 16px)}.q .menu li{padding-inline:12px}.q:first-of-type .menu{left:-8px;min-width:calc(100% + 8px)}.q:first-of-type .menu li{padding-left:19px}
+@media(max-width:760px){.q:nth-of-type(2) .menu{left:auto;right:-8px;min-width:calc(100% + 8px)}.q:nth-of-type(3) .menu{left:-8px;min-width:calc(100% + 16px);max-width:none}.q:nth-of-type(3) .menu li{padding-left:19px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;scroll-behavior:auto!important}.card:hover .shot img{transform:none}}
