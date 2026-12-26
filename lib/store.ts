@@ -46,7 +46,7 @@ export function useStore() {
   const dealers = useMemo(() => DEALERS.map((d) => ({ ...d, verified: s.verified[d.id] ?? d.verified })), [s.verified]);
   const role: Role = !LIVE ? s.role : l.admin ? "admin" : "vizitator";
   const me = LIVE ? l.profile : currentSeller(s.role);
-  return { ...s, role, me, bids: LIVE ? NO_BIDS : s.bids, ready: LIVE ? l.ready : s.startedAt > 0, allCars: cars, live: useMemo(() => cars.filter((c) => c.status === "activ"), [cars]), dealers };
+  return { ...s, role, me, bids: LIVE ? NO_BIDS : s.bids, ready: LIVE ? l.ready : s.startedAt > 0, allCars: cars, live: useMemo(() => cars.filter((c) => c.status === "activ" && !c.hidden), [cars]), dealers };
 }
 const NO_BIDS: Record<string, Bid[]> = {};
 const uid = () => Math.random().toString(36).slice(2, 9);

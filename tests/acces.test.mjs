@@ -21,14 +21,14 @@ before(async () => {
   await db.exec(`create role anon; create role authenticated; create schema auth; create schema storage;
     grant usage on schema auth, storage, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
-    create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email text, email_confirmed_at timestamptz, last_sign_in_at timestamptz);
     create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt() ->> 'sub')::uuid $$;
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, unique (bucket_id, name));
     alter table storage.objects enable row level security; grant all on storage.objects to anon, authenticated;`);
-  for (const m of ["20261226000000_etapa1", "20261226200000_anunt_complet"]) await db.exec(readFileSync(new URL(`../supabase/migrations/${m}.sql`, import.meta.url), "utf8"));
-  await db.query("insert into auth.users values ($1,$4),($2,$5),($3,null)", [A, B, ADM, { name: "Ana", phone: "0712345678", is_admin: true }, { name: "Firma B", kind: "juridic", cui: "123" }]);
+  for (const m of ["20261226000000_etapa1", "20261226200000_anunt_complet", "20261226220000_clienti"]) await db.exec(readFileSync(new URL(`../supabase/migrations/${m}.sql`, import.meta.url), "utf8"));
+  await db.query("insert into auth.users (id, raw_user_meta_data) values ($1,$4),($2,$5),($3,null)", [A, B, ADM, { name: "Ana", phone: "0712345678", is_admin: true }, { name: "Firma B", kind: "juridic", cui: "123" }]);
   await db.query("insert into admins values ($1)", [ADM]);
   for (const u of [A, B]) await as(u, "insert into storage.objects (bucket_id,name) values ('fotografii',$1)", [file(u)]);
 });
@@ -99,6 +99,43 @@ test("datele complete: valori permise, TVA doar la firme, dotări curate", async
   await no(add(A, file(A), [",equipment", ",array[repeat('x',61)]"]), /dotare_invalida/);
   await no(as(A, "update listings set equipment='{}'"));
   await as(B, "delete from listings where id=$1", [b]);
+});
+test("clienții: doar administratorul cu cod îi vede și îi modifică", async () => {
+  const data = { name: "Firma B SRL", phone: "0711111111", kind: "juridic", cui: "123", verified: true, limit: 12, plan: "abonament", fee: 99, commission: 0, starts: "2026-12-01", ends: "", note: "secret" };
+  const calls = [["select admin_clients()", []], ["select admin_client_log($1)", [B]], ["select admin_save_client($1,$2)", [B, data]], ["select admin_suspend_client($1,true,'x')", [B]], ["select admin_withdraw_listing($1,'x')", [B]], ["select admin_add_vin_event('WBS00000000000199','{}')", []], ["select admin_delete_vin_event($1)", [B]]];
+  for (const [sql, p] of calls) { await no(as(A, sql, p)); await no(as(null, sql, p)); await no(as(ADM, sql, p)); }
+  for (const t of ["client_admin", "client_log", "vin_events"]) { await no(as(B, `select * from ${t}`)); await no(admin(`select * from ${t}`)); }
+  const id = await add(B); await admin("select review_listing($1,true)", [id]);
+  await admin("select admin_save_client($1,$2)", [B, data]);
+  const c = (await admin("select admin_clients() x"))[0].x.find((x) => x.id === B); assert.equal(c.note, "secret"); assert.equal(c.limit, 12);
+  assert.deepEqual((await as(null, "select seller_name, seller_verified from listings where id=$1", [id]))[0], { seller_name: "Firma B SRL", seller_verified: true });
+  const me = (await as(B, "select my_account() x"))[0].x; assert.deepEqual(me, { verified: true, suspended: false, reason: null, limit: 12 });
+  await as(B, "update profiles set name='Porsche România' where id=$1", [B]);
+  assert.equal((await as(B, "select my_account() x"))[0].x.verified, false);
+  assert.equal((await as(null, "select seller_verified from listings where id=$1", [id]))[0].seller_verified, false);
+  assert.ok((await admin("select admin_client_log($1) x", [B]))[0].x.length >= 2);
+  await admin("select admin_save_client($1,$2)", [B, { ...data, limit: 10 }]); await as(B, "delete from listings where id=$1", [id]);
+});
+test("suspendarea ascunde anunțurile și e reversibilă", async () => {
+  const id = await add(B); await admin("select review_listing($1,true)", [id]);
+  const seen = async () => (await as(null, "select id from listings where id=$1", [id])).length;
+  await no(admin("select admin_suspend_client($1,true,' ')", [B]), /lipseste_motivul/); await no(admin("select admin_suspend_client($1,true,'x')", [ADM]));
+  await admin("select admin_suspend_client($1,true,'Date false')", [B]);
+  assert.equal(await seen(), 0); assert.equal((await as(null, "select listing_phone($1) p", [id]))[0].p, null);
+  await no(add(B), /cont_suspendat/); await no(as(B, "select set_listing_state($1,'vandut')", [id]), /cont_suspendat/);
+  await admin("select admin_suspend_client($1,false)", [B]); assert.equal(await seen(), 1);
+  await no(admin("select admin_withdraw_listing($1,'')", [id]), /lipseste_motivul/);
+  await admin("select admin_withdraw_listing($1,'Vândută deja')", [id]); assert.equal(await seen(), 0);
+  await as(B, "delete from listings where id=$1", [id]);
+});
+test("istoricul după VIN: public la citire, scris doar de administrator", async () => {
+  const vin = "WBS00000000000199", read = async () => (await as(null, "select vin_history($1) x", [vin]))[0].x;
+  await admin("select admin_add_vin_event($1,$2)", [vin, { kind: "ITP", at: "2024-05-01", km: "20000", source: "RAR Auto-Pass", note: "" }]);
+  const id = await add(A, file(A), [",vin", `,'${vin}'`]); assert.equal((await read()).length, 1);
+  await admin("select review_listing($1,true)", [id]); const h = await read();
+  assert.deepEqual(h.map((x) => x.kind), ["ITP", "Anunț"]); assert.ok(!("created_by" in h[0]));
+  await no(admin("select admin_add_vin_event($1,$2)", [vin, { kind: "ITP", at: "2099-01-01", source: "RAR" }]), /data_viitoare/);
+  await admin("select admin_delete_vin_event($1)", [h[0].id]); assert.equal((await read()).length, 1);
 });
 test("ștergerea și limita de anunțuri", async () => {
   const id = await add(B); await as(A, "delete from listings where id=$1", [id]);

@@ -5,6 +5,8 @@ import { cleanVin, validVin, vinDetails } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import CarCard, { carName } from "./CarCard";
 import Faq from "./Faq";
+import VinDecode from "./VinDecode";
+import VinHistory from "./VinHistory";
 
 const PARTS: [string, string, string, number, number][] = [
   ["a", "Producătorul", "Cine a construit mașina și în ce regiune este înregistrat.", 0, 3],
@@ -22,7 +24,7 @@ export default function VinCheck() {
     <div className="wrap duo">
       <div className="stack" style={{ gap: 28 }}><div className="stack"><h1>Verificare VIN</h1><p className="lead">Scrie seria de șasiu și vezi ce spune fiecare caracter despre mașină.</p></div>
         <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); run(v); }}>
-          <label className="field">Serie VIN<input className="vin-in" value={v} onChange={(e) => setV(e.target.value)} maxLength={24} autoComplete="off" spellCheck={false} aria-invalid={!!err} aria-describedby="vin-e" /><span id="vin-e" className={err ? "err" : "hint"} role={err ? "alert" : undefined}>{err || `${typed.length} din 17 caractere`}</span></label>
+          <label className="field">Serie VIN<input className="vin-in" value={v} onChange={(e) => setV(e.target.value)} maxLength={24} autoComplete="off" spellCheck={false} aria-invalid={!!err} aria-describedby="vin-e" /><span id="vin-e" className={err ? "err" : "hint"} role={err ? "alert" : undefined}>{err || `${typed.length} din 17 caractere. O căutăm și în baza publică NHTSA din SUA.`}</span></label>
           <div className="row"><button className="btn">Verifică seria</button><button type="button" className="btn line" onClick={() => { setV("WP0ZZZ99ZPS000101"); run("WP0ZZZ99ZPS000101"); }}>Încearcă un exemplu</button></div>
         </form></div>
       <div className="vin" role="img" aria-label="Structura seriei: 3 caractere pentru producător, 6 pentru model, 8 pentru exemplar">
@@ -30,9 +32,10 @@ export default function VinCheck() {
         <div className="vin-key">{PARTS.map(([k, t, x, a, b]) => <div key={k} className={k}><strong>{t}</strong><span className="soft num">{a + 1}-{b}</span><p className="soft">{x}</p></div>)}</div>
       </div>
     </div>
-    <div aria-live="polite">{d && <section className="wrap band"><div className="head"><div><h2 className="num">{vin}</h2><p className="soft">Formatul este corect. Datele de mai jos sunt citite din serie, nu dintr-un registru.</p></div></div>
+    <div aria-live="polite">{d && <section className="wrap band"><div className="head"><div><h2 className="num">{vin}</h2><p className="soft">Formatul este corect. Întâi vezi ce spune seria, apoi ce știu registrele.</p></div></div>
       <dl className="specs">{[["Producător", d.make ?? "Necunoscut în lista noastră"], ["Regiune", d.region ?? "Necunoscută"], ["Cod producător", vin.slice(0, 3)], ["Descriere model", vin.slice(3, 9)], ["An de model posibil", d.year ?? "Nu este indicat"], ["Cod fabrică", vin[10]], ["Număr de serie", vin.slice(11)], ["Anunț pe site", car ? carName(car) : "Niciunul"]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd className="num">{x}</dd></div>)}</dl>
-      <p className="note wait" style={{ marginTop: 24 }}>Istoricul de daune, furt și kilometri vine de la un furnizor extern, care nu este conectat încă. Mărcile europene nu sunt obligate să scrie anul în serie, deci confirmă-l din talon.</p>
+      <div className="duo-admin" style={{ marginTop: 48 }}><section className="stack"><div><h3>Registrul Dinga Auto</h3><p className="soft">Rulaje și evenimente adăugate de noi din documente, plus cele declarate în anunțuri.</p></div><VinHistory vin={vin} /></section><section className="stack"><div><h3>Baza NHTSA</h3><p className="soft">Registrul public al autorității americane pentru siguranța rutieră.</p></div><VinDecode vin={vin} /></section></div>
+      <p className="note wait" style={{ marginTop: 32 }}>Bazele cu daune, furt și kilometri din toată Europa sunt contra cost și nu sunt conectate încă. Mărcile europene nu sunt obligate să scrie anul în serie, deci confirmă-l din talon.</p>
       {car && <div className="grid" style={{ marginTop: 32 }}><CarCard car={car} /></div>}</section>}</div>
     <section className="wrap band"><h2>Unde găsești seria</h2><ul className="trust four">{PLACES.map(([t, x]) => <li key={t}><h3>{t}</h3><p className="soft">{x}</p></li>)}</ul></section>
     <section className="tint"><div className="wrap band"><div className="head"><div><h2>Înainte să plătești</h2><p className="lead">Seria e doar începutul. Verificările de mai jos te feresc de cele mai scumpe surprize.</p></div></div><ol className="checks">{CHECKS.map(([t, x]) => <li key={t}><h3>{t}</h3><p className="soft">{x}</p></li>)}</ol></div></section>

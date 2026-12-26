@@ -7,8 +7,8 @@ import type { Car, Extra, SellerKind } from "./data";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL, KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const LIVE = !!(URL_ && KEY);
 export type Profile = { id: string; kind: SellerKind; name: string; phone: string; cui: string | null };
-export type LiveState = { ready: boolean; error: boolean; email: string; since: string; profile: Profile | null; listed: boolean; admin: boolean; recovery: boolean; cars: Car[] };
-const initial: LiveState = { ready: false, error: false, email: "", since: "", profile: null, listed: false, admin: false, recovery: false, cars: [] };
+export type LiveState = { ready: boolean; error: boolean; email: string; since: string; profile: Profile | null; account: MyAccount | null; listed: boolean; admin: boolean; recovery: boolean; cars: Car[] };
+const initial: LiveState = { ready: false, error: false, email: "", since: "", profile: null, account: null, listed: false, admin: false, recovery: false, cars: [] };
 let state = initial, client: SupabaseClient | null = null, run = 0;
 const subs = new Set<() => void>();
 const put = (p: Partial<LiveState>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
@@ -21,23 +21,24 @@ export function sb() {
   }
   return client;
 }
-const COLS = "id,seller_id,seller_name,seller_kind,make,model,trim,year,price,km,fuel,body,gearbox,hp,color,city,owners,vin,text,photos,first_reg,cc,drive,euro,vat,service,damage,itp,warranty,whatsapp,equipment,status,reject_reason,created_at,published_at";
+const COLS = "id,seller_id,seller_name,seller_kind,make,model,trim,year,price,km,fuel,body,gearbox,hp,color,city,owners,vin,text,photos,first_reg,cc,drive,euro,vat,service,damage,itp,warranty,whatsapp,equipment,hidden,seller_verified,status,reject_reason,created_at,published_at";
 const photoLink = (path: string) => `${URL_}/storage/v1/object/public/fotografii/${path}`;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const toCar = (r: any): Car => ({ id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, sellerKind: r.seller_kind, make: r.make, model: r.model, trim: r.trim, year: r.year, price: r.price, km: r.km, fuel: r.fuel, body: r.body, gearbox: r.gearbox, hp: r.hp, color: r.color, city: r.city, owners: r.owners ?? undefined, vin: r.vin ?? undefined, text: r.text, phone: "", photos: r.photos.map(photoLink), firstReg: r.first_reg ?? undefined, cc: r.cc ?? undefined, drive: r.drive ?? undefined, euro: r.euro ?? undefined, vat: r.vat, service: r.service ?? undefined, damage: r.damage ?? undefined, itp: r.itp ?? undefined, warranty: r.warranty ?? undefined, whatsapp: r.whatsapp, equipment: r.equipment, status: r.status, rejectReason: r.reject_reason ?? undefined, createdAt: Date.parse(r.published_at ?? r.created_at) });
+const toCar = (r: any): Car => ({ id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, sellerKind: r.seller_kind, make: r.make, model: r.model, trim: r.trim, year: r.year, price: r.price, km: r.km, fuel: r.fuel, body: r.body, gearbox: r.gearbox, hp: r.hp, color: r.color, city: r.city, owners: r.owners ?? undefined, vin: r.vin ?? undefined, text: r.text, phone: "", photos: r.photos.map(photoLink), firstReg: r.first_reg ?? undefined, cc: r.cc ?? undefined, drive: r.drive ?? undefined, euro: r.euro ?? undefined, vat: r.vat, service: r.service ?? undefined, damage: r.damage ?? undefined, itp: r.itp ?? undefined, warranty: r.warranty ?? undefined, whatsapp: r.whatsapp, equipment: r.equipment, hidden: r.hidden, sellerVerified: r.seller_verified, status: r.status, rejectReason: r.reject_reason ?? undefined, createdAt: Date.parse(r.published_at ?? r.created_at) });
 
 export async function reload() {
   const mine = ++run, s = sb();
   try {
     const { data: { session } } = await s.auth.getSession(); const uid = session?.user.id;
-    const [list, prof, listed, level] = await Promise.all([
+    const [list, prof, listed, level, acc] = await Promise.all([
       s.from("listings").select(COLS).order("created_at", { ascending: false }).limit(1000),
       uid ? s.from("profiles").select("id,kind,name,phone,cui").eq("id", uid).maybeSingle() : null,
-      uid ? s.rpc("admin_listed") : null, uid ? s.auth.mfa.getAuthenticatorAssuranceLevel() : null]);
+      uid ? s.rpc("admin_listed") : null, uid ? s.auth.mfa.getAuthenticatorAssuranceLevel() : null, uid ? s.rpc("my_account") : null]);
     if (mine !== run) return;
     if (list.error || prof?.error || listed?.error) throw list.error ?? prof?.error ?? listed?.error;
+    if (acc?.error) throw acc.error;
     const isListed = listed?.data === true;
-    put({ ready: true, error: false, email: session?.user.email ?? "", since: session?.user.created_at ?? "", profile: prof?.data ?? null, listed: isListed, admin: isListed && level?.data?.currentLevel === "aal2", cars: list.data!.map(toCar) });
+    put({ ready: true, error: false, email: session?.user.email ?? "", since: session?.user.created_at ?? "", profile: prof?.data ?? null, account: (acc?.data as MyAccount | null) ?? null, listed: isListed, admin: isListed && level?.data?.currentLevel === "aal2", cars: list.data!.map(toCar) });
   } catch { if (mine === run) put({ ready: true, error: true }); }
 }
 let started = false;
@@ -50,7 +51,7 @@ const TEXTS: [RegExp, string][] = [
   [/rate limit|security purposes|too many/i, "Prea multe încercări. Așteaptă puțin și încearcă din nou."], [/password.*(least|short|weak|contain|pwned)|weak/i, "Alege o parolă mai puternică, de cel puțin 10 caractere."],
   [/current password|current_password/i, "Parola actuală nu este corectă."], [/aal2|insufficient/i, "Intră întâi în Administrare cu codul din telefon, apoi schimbă parola."],
   [/different from the old/i, "Alege o parolă diferită de cea veche."], [/not authorized|sending/i, "E-mailul de confirmare nu a putut fi trimis."], [/totp|mfa|factor/i, "Codul nu este corect. Folosește codul afișat acum în aplicație."],
-  [/limita_anunturi/, "Ai atins limita de 10 anunțuri active sau în așteptare."], [/dotare_invalida/, "O dotare are un text prea scurt sau prea lung."], [/fotografie_invalida|row-level|mime|size/i, "O fotografie nu a putut fi salvată. Scoate-o și încearcă din nou."],
+  [/limita_anunturi/, "Ai atins limita de anunțuri din cont. Marchează o mașină ca vândută sau cere o limită mai mare."], [/cont_suspendat/, "Contul este suspendat. Vezi motivul în contul tău."], [/dotare_invalida/, "O dotare are un text prea scurt sau prea lung."], [/fotografie_invalida|row-level|mime|size/i, "O fotografie nu a putut fi salvată. Scoate-o și încearcă din nou."],
   [/fara_cont|JWT|session/i, "Sesiunea a expirat. Intră din nou în cont."], [/fetch|network/i, "Nu există conexiune cu serverul. Încearcă din nou."],
 ];
 export const explain = (e: unknown) => { const m = String((e as { message?: string })?.message ?? e); return TEXTS.find(([r]) => r.test(m))?.[1] ?? "Ceva nu a mers. Încearcă din nou."; };
@@ -73,6 +74,20 @@ export async function publish(car: NewListing, images: string[]): Promise<string
   } catch (e) { if (paths.length) await box.remove(paths).catch(() => {}); return explain(e); }
   await reload(); return "";
 }
+export type MyAccount = { verified: boolean; suspended: boolean; reason: string | null; limit: number };
+export type Client = { id: string; kind: SellerKind; name: string; phone: string; cui: string | null; created: string; email: string; confirmed: boolean; seen: string | null; admin: boolean; verified: boolean; suspended: boolean; reason: string | null; limit: number; plan: "gratuit" | "abonament" | "comision"; fee: number; commission: number; starts: string | null; ends: string | null; note: string };
+export type LogRow = { at: string; action: string; by: string | null };
+export const VIN_KINDS = ["Rulaj", "Service", "ITP", "Daună", "Furt", "Altele"] as const;
+export type VinEvent = { id: string | null; kind: string; at: string; km: number | null; source: string; note: string };
+async function ask<T>(fn: string, args = {}): Promise<T | null> { try { const { data, error } = await sb().rpc(fn, args); return error ? null : (data as T); } catch { return null; } }
+export const clients = () => ask<Client[]>("admin_clients");
+export const clientLog = (client: string) => ask<LogRow[]>("admin_client_log", { client });
+export const saveClient = (client: string, data: object) => done(sb().rpc("admin_save_client", { client, data }));
+export const suspendClient = (client: string, suspend: boolean, reason?: string) => done(sb().rpc("admin_suspend_client", { client, suspend, reason: reason ?? null }));
+export const withdrawListing = (listing: string, reason: string) => done(sb().rpc("admin_withdraw_listing", { listing, reason }));
+export const vinHistory = (code: string) => ask<VinEvent[]>("vin_history", { code });
+export const addVinEvent = (code: string, data: object) => done(sb().rpc("admin_add_vin_event", { code, data }));
+export const deleteVinEvent = (event: string) => done(sb().rpc("admin_delete_vin_event", { event }));
 export const saveProfile = (p: Pick<Profile, "name" | "phone">) => done(sb().from("profiles").update(p).eq("id", state.profile?.id ?? ""));
 export async function changePassword(current: string, password: string) {
   try { const { error } = await sb().auth.updateUser({ password, current_password: current }); return error ? explain(error) : ""; } catch (e) { return explain(e); }

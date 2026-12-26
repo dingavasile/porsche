@@ -61,7 +61,7 @@ const at = (s: string) => (s ? `/cont?s=${s}` : "/cont");
 const day = (t: number | string) => new Date(t).toLocaleDateString("ro-RO", { day: "numeric", month: "long", year: "numeric" });
 
 export default function LiveAccount() {
-  const { ready, error, profile, recovery, cars, listed, email, since } = useLive(), { favs } = useStore(), sp = useSearchParams();
+  const { ready, error, profile, account, recovery, cars, listed, email, since } = useLive(), { favs } = useStore(), sp = useSearchParams();
   const s = SECTIONS.find(([k]) => k === sp.get("s"))?.[0] ?? "", [out, setOut] = useState(false);
   if (!ready) return <div className="wrap page"><p role="status">Se încarcă contul.</p></div>;
   if (recovery) return <div className="wrap page"><NewPassword /></div>;
@@ -71,7 +71,7 @@ export default function LiveAccount() {
   return <div className="wrap page"><div className="acct">
     <nav className="side" aria-label="Contul meu">{SECTIONS.map(([k, t]) => <Link key={k} href={at(k)} aria-current={k === s ? "page" : undefined}>{t}{k === "anunturi" && <span className="soft num">{mine.length}</span>}</Link>)}
       <Link href="/favorite">Favorite<span className="soft num">{favs.length}</span></Link>{listed && <Link href="/admin">Administrare</Link>}<hr /><button onClick={() => setOut(true)}>Ieși din cont</button></nav>
-    <div>{sp.get("trimis") && <p className="note ok" role="status" style={{ marginBottom: 28 }}>Anunțul a fost trimis. Apare pe site după aprobare.</p>}
+    <div>{account?.suspended && <p className="note bad" role="alert" style={{ marginBottom: 28 }}><strong>Contul este suspendat, iar anunțurile nu apar pe site.</strong> {account.reason}</p>}{sp.get("trimis") && <p className="note ok" role="status" style={{ marginBottom: 28 }}>Anunțul a fost trimis. Apare pe site după aprobare.</p>}
       {s === "" && <Overview profile={profile} email={email} since={since} mine={mine} />}
       {s === "anunturi" && <Listings mine={mine} />}
       {s === "profil" && <ProfileForm key={profile.id} profile={profile} email={email} />}

@@ -16,6 +16,7 @@ import Finance from "./Finance";
 import Lei from "./Lei";
 import Photo from "./Photo";
 import Select from "./Select";
+import VinHistory from "./VinHistory";
 
 export default function Detail({ id }: { id: string }) {
   const { allCars, live, role, me, ready, dealers } = useStore(), { error } = useLive();
@@ -50,16 +51,17 @@ export default function Detail({ id }: { id: string }) {
             <p className="note">Nu verificăm: {NOT_CHECKED.map((x) => x[0].toLowerCase() + x.slice(1)).join(", ")}. Cere certificatul RAR Auto-Pass și o inspecție.</p></section>
           <section><div className="row between"><h2>Istoric</h2>{car.history && <span className="tag">Date demo</span>}</div>
             {car.history ? <ol className="time">{car.history.map((x, i) => <li key={i}><strong className="num">{x.year}</strong><span>{x.text}</span><span className="num soft">{km(x.km)}</span></li>)}</ol>
-              : <p className="soft">Istoricul nu a fost încă adăugat. Cere-i vânzătorului facturile de service.</p>}</section>
+              : LIVE && car.vin && !car.example ? <VinHistory vin={car.vin} /> : <p className="soft">Istoricul nu a fost încă adăugat. Cere-i vânzătorului facturile de service.</p>}</section>
           {!car.auction && <section id="rata"><h2>Calculează rata</h2><Finance key={car.price} price={car.price} /></section>}
           <section><h2>Vânzător</h2><div className="row between"><div><p style={{ fontSize: "1.2rem", fontWeight: 540 }}>{car.sellerName}</p><p className="soft">{dealer ? `Dealer din ${dealer.city}, din ${dealer.since}` : car.sellerKind === "juridic" ? "Persoană juridică" : "Persoană fizică"}</p></div>
-            <div className="row">{dealer && <><span className={`tag ${dealer.verified ? "ok" : "wait"}`}>{dealer.verified ? "Verificat" : "În verificare"}</span><Link className="link" href={`/dealeri/${dealer.id}`}>Vezi stocul</Link></>}</div></div></section>
+            <div className="row">{car.sellerVerified && <span className="tag ok">Vânzător verificat</span>}{dealer && <><span className={`tag ${dealer.verified ? "ok" : "wait"}`}>{dealer.verified ? "Verificat" : "În verificare"}</span><Link className="link" href={`/dealeri/${dealer.id}`}>Vezi stocul</Link></>}</div></div></section>
         </div>
         <aside className="buy">
           <div className="row between" style={{ flexWrap: "nowrap", alignItems: "start" }}>
             {car.auction ? <AuctionHead car={car} /> : <div><p className="soft small">{car.status === "vandut" ? "Vândută" : "Preț"}</p><p className="amount num">{eur(car.price)}</p>{car.vat && <p className="num" style={{ marginTop: 6 }}>{eur(car.price / (1 + VAT))} fără TVA, deductibil</p>}<Lei eur={car.price} />{car.status !== "vandut" && <a className="link small num" href="#rata">Rată de {eur(monthly(car.price, 25, 20, 48, 8.5))} pe lună</a>}</div>}
             <FavButton id={car.id} name={name} />
           </div>
+          {car.hidden && <p className="note bad">Ascuns de pe site, deoarece contul vânzătorului este suspendat.</p>}
           {car.status === "in_asteptare" && <p className="note wait">Previzualizare. Anunțul așteaptă aprobarea.</p>}
           {car.status === "respins" && <p className="note wait">Anunț respins: {car.rejectReason}</p>}
           {car.status === "vandut" ? <p className="note">Mașina a fost vândută.</p> : mine ? <><p className="note">Acesta este anunțul tău.</p><Link className="btn line" href="/cont">Administrează anunțul</Link></>

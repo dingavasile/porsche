@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Car, Status } from "@/lib/data";
 import { checks } from "@/lib/checks";
 import { eur, km, num, plain, showMonth, vinMake } from "@/lib/format";
-import { explain, phoneOf, type Profile, reload, review, sb, useLive } from "@/lib/live";
+import { type Client, clients, explain, phoneOf, reload, review, sb, useLive } from "@/lib/live";
 import { StatusTag } from "./Account";
 import { carName } from "./CarCard";
+import Clients from "./Clients";
 import { LoadError } from "./LiveAccount";
 import Photo from "./Photo";
 import Tabs from "./Tabs";
+import VinAdmin from "./VinAdmin";
 
 /** SVG-ul primit nu are viewBox, deci s-ar tăia la redimensionare. */
 const scalable = (qr: string) => { const w = /<svg[^>]*?\swidth="(\d+)"/.exec(qr)?.[1]; return !w || /<svg[^>]*viewBox/.test(qr) ? qr : qr.replace("<svg", `<svg viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges"`); };
@@ -38,33 +40,35 @@ function SecondFactor({ user }: { user: string }) {
     <div className="stack" style={{ gap: 28 }}><h2>{f?.qr ? "Cum îl activezi" : "De ce îl cerem"}</h2><ol className="checks" style={{ gridTemplateColumns: "1fr" }}>{(f?.qr ? [["Adaugă contul în aplicație", "Scanează codul din aplicația de autentificare, nu cu camera. Dacă nu merge, scrie cheia de mână."], ["Scrie cele 6 cifre", "Se schimbă la 30 de secunde. Dacă mai au puțin, așteaptă-le pe următoarele."], ["Păstrează aplicația", "Vei avea nevoie de ea la fiecare intrare în administrare. Dacă reîncarci pagina înainte să termini, primești alt cod QR."]] : [["Parola nu ajunge", "Cine îți află parola tot nu poate aproba anunțuri fără telefonul tău."], ["Deschide aplicația", "Folosește cele 6 cifre afișate acum pentru acest site."]]).map(([t, x]) => <li key={t}><h3>{t}</h3><p className="soft">{x}</p></li>)}</ol></div></div>;
 }
 export default function LiveAdmin() {
-  const { ready, error, profile, listed, admin, cars } = useLive(); const [people, setPeople] = useState<Record<string, Profile>>({}), [msg, setMsg] = useState("");
-  useEffect(() => { if (admin) void sb().from("profiles").select("id,kind,name,phone,cui").limit(1000).then(({ data }) => setPeople(Object.fromEntries((data ?? []).map((p) => [p.id, p as Profile])))); }, [admin, cars]);
+  const { ready, error, profile, listed, admin, cars } = useLive(); const [people, setPeople] = useState<Client[] | null>(null), [msg, setMsg] = useState("");
+  const refresh = async () => { const x = await clients(); if (x) setPeople(x); else setMsg("Lista de clienți nu a putut fi încărcată. Reîncarcă pagina."); };
+  useEffect(() => { if (admin) void refresh(); }, [admin, cars]);
   if (!ready) return <div className="wrap page"><p role="status">Se încarcă.</p></div>;
   if (error) return <div className="wrap page"><LoadError /></div>;
   if (!listed) return <div className="wrap page"><div className="empty"><h1>Administrare</h1><p className="lead">{profile ? "Contul tău nu are acces aici." : "Intră întâi în contul de administrator."}</p><Link className="btn" href="/cont">{profile ? "Contul meu" : "Intră în cont"}</Link></div></div>;
   if (!admin) return <div className="wrap page"><SecondFactor user={profile!.id} /></div>;
-  return <Board cars={cars} people={people} msg={msg} fail={setMsg} />;
+  return <Board cars={cars} list0={people} refresh={refresh} msg={msg} fail={setMsg} />;
 }
 const ALL: [Status | "", string][] = [["", "Toate"], ["activ", "Active"], ["in_asteptare", "În așteptare"], ["respins", "Respinse"], ["vandut", "Vândute"]];
 const day = (t: number) => new Date(t).toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric" });
-function Board({ cars, people, msg, fail }: { cars: Car[]; people: Record<string, Profile>; msg: string; fail: (m: string) => void }) {
+function Board({ cars, list0, refresh, msg, fail }: { cars: Car[]; list0: Client[] | null; refresh: () => Promise<void>; msg: string; fail: (m: string) => void }) {
   const [tab, setTab] = useState("aprobat"), [st, setSt] = useState<Status | "">(""), [q, setQ] = useState("");
-  const wait = cars.filter((c) => c.status === "in_asteptare").sort((a, b) => a.createdAt - b.createdAt), who = Object.values(people), n = (s: Status) => cars.filter((c) => c.status === s).length;
+  const wait = cars.filter((c) => c.status === "in_asteptare").sort((a, b) => a.createdAt - b.createdAt), who = list0 ?? [], n = (s: Status) => cars.filter((c) => c.status === s).length;
   const has = (t: string) => plain(q).split(/\s+/).every((w) => plain(t).includes(w));
-  const list = cars.filter((c) => (!st || c.status === st) && has(`${carName(c)} ${c.sellerName} ${c.city} ${c.vin ?? ""}`)), users = who.filter((p) => has(`${p.name} ${p.phone} ${p.cui ?? ""}`));
+  const list = cars.filter((c) => (!st || c.status === st) && has(`${carName(c)} ${c.sellerName} ${c.city} ${c.vin ?? ""}`));
   const search = (label: string) => <label className="field" style={{ maxWidth: 420, marginBottom: 20 }}>{label}<input type="search" value={q} onChange={(e) => setQ(e.target.value)} /></label>;
-  return <div className="wrap page"><div className="head"><div><h1>Administrare</h1><p className="lead">Aprobi anunțurile și vezi cine vinde pe site.</p></div></div>
-    <dl className="stats num"><div><dt>De aprobat</dt><dd>{wait.length}</dd></div><div><dt>Active</dt><dd>{n("activ")}</dd></div><div><dt>Vândute</dt><dd>{n("vandut")}</dd></div><div><dt>Conturi</dt><dd>{who.length}</dd></div></dl>
+  return <div className="wrap page"><div className="head"><div><h1>Administrare</h1><p className="lead">Anunțuri, clienți, contracte și istoricul mașinilor.</p></div></div>
+    <dl className="stats num"><div><dt>De aprobat</dt><dd>{wait.length}</dd></div><div><dt>Active</dt><dd>{n("activ")}</dd></div><div><dt>Vândute</dt><dd>{n("vandut")}</dd></div><div><dt>Clienți</dt><dd>{who.length}</dd></div></dl>
     {msg && <p className="note wait" role="alert" style={{ marginBottom: 24 }}>{msg}</p>}
-    <Tabs items={[["aprobat", `De aprobat (${wait.length})`], ["anunturi", `Anunțuri (${cars.length})`], ["conturi", `Conturi (${who.length})`]]} value={tab} set={(t) => { setTab(t); setQ(""); }} />
-    {tab === "aprobat" && (wait.length ? wait.map((c) => <Review key={c.id} car={c} who={people[c.sellerId]} twin={c.vin ? cars.find((x) => x.id !== c.id && x.vin === c.vin) : undefined} fail={fail} />) : <div className="empty"><h2>Totul este verificat</h2><p className="soft">Anunțurile noi apar aici, cele mai vechi primele.</p></div>)}
+    <Tabs items={[["aprobat", `De aprobat (${wait.length})`], ["anunturi", `Anunțuri (${cars.length})`], ["clienti", `Clienți (${who.length})`], ["vin", "Istoric VIN"]]} value={tab} set={(t) => { setTab(t); setQ(""); }} />
+    {tab === "aprobat" && (wait.length ? wait.map((c) => <Review key={c.id} car={c} who={who.find((p) => p.id === c.sellerId)} twin={c.vin ? cars.find((x) => x.id !== c.id && x.vin === c.vin) : undefined} fail={fail} />) : <div className="empty"><h2>Totul este verificat</h2><p className="soft">Anunțurile noi apar aici, cele mai vechi primele.</p></div>)}
     {tab === "anunturi" && <>{search("Caută după mașină, vânzător, oraș sau VIN")}<div className="choice" role="group" aria-label="Filtrează după stare" style={{ marginBottom: 20 }}>{ALL.map(([k, t]) => <label key={k}><input type="radio" name="st" checked={st === k} onChange={() => setSt(k)} />{t}</label>)}</div>
-      <div className="tablewrap" tabIndex={0} role="region" aria-label="Anunțuri"><table className="num"><thead><tr><th>Mașină</th><th>Vânzător</th><th>Oraș</th><th>Preț</th><th>Data</th><th>Stare</th></tr></thead><tbody>{list.map((c) => <tr key={c.id}><td><Link className="link" href={`/masini/${c.id}`}>{carName(c)}</Link></td><td>{c.sellerName}</td><td>{c.city}</td><td>{eur(c.price)}</td><td>{day(c.createdAt)}</td><td><StatusTag s={c.status} /></td></tr>)}</tbody></table></div>{!list.length && <p className="soft" style={{ marginTop: 20 }}>Niciun anunț nu se potrivește.</p>}</>}
-    {tab === "conturi" && <>{search("Caută după nume, telefon sau CUI")}<div className="tablewrap" tabIndex={0} role="region" aria-label="Conturi"><table className="num"><thead><tr><th>Nume</th><th>Tip</th><th>CUI</th><th>Telefon</th><th>Anunțuri</th></tr></thead><tbody>{users.map((p) => <tr key={p.id}><td>{p.name}</td><td>{p.kind === "juridic" ? "Firmă" : "Persoană fizică"}</td><td>{p.cui ?? ""}</td><td>{p.phone}</td><td>{cars.filter((c) => c.sellerId === p.id).length}</td></tr>)}</tbody></table></div>{!users.length && <p className="soft" style={{ marginTop: 20 }}>Niciun cont nu se potrivește.</p>}</>}
+      <div className="tablewrap" tabIndex={0} role="region" aria-label="Anunțuri"><table className="num"><thead><tr><th>Mașină</th><th>Vânzător</th><th>Oraș</th><th>Preț</th><th>Data</th><th>Stare</th></tr></thead><tbody>{list.map((c) => <tr key={c.id}><td><Link className="link" href={`/masini/${c.id}`}>{carName(c)}</Link></td><td>{c.sellerName}</td><td>{c.city}</td><td>{eur(c.price)}</td><td>{day(c.createdAt)}</td><td><StatusTag s={c.status} />{c.hidden && <span className="tag bad" style={{ marginLeft: 6 }}>Ascuns</span>}</td></tr>)}</tbody></table></div>{!list.length && <p className="soft" style={{ marginTop: 20 }}>Niciun anunț nu se potrivește.</p>}</>}
+    {tab === "clienti" && (list0 ? <Clients list={list0} cars={cars} refresh={refresh} /> : <p role="status">Se încarcă clienții.</p>)}
+    {tab === "vin" && <VinAdmin />}
   </div>;
 }
-function Review({ car, who, twin, fail }: { car: Car; who?: Profile; twin?: Car; fail: (m: string) => void }) {
+function Review({ car, who, twin, fail }: { car: Car; who?: Client; twin?: Car; fail: (m: string) => void }) {
   const [no, setNo] = useState(false), [why, setWhy] = useState(""), [busy, setBusy] = useState(false), [tel, setTel] = useState("");
   const send = async (ok: boolean) => { setBusy(true); fail(await review(car.id, ok, ok ? undefined : why.trim())); setBusy(false); };
   const firm = car.sellerKind === "juridic", vin = car.vin ? vinMake(car.vin) : undefined;
