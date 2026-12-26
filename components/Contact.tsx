@@ -28,7 +28,7 @@ export default function Contact() {
         <label className="check"><input type="checkbox" name="ok" />Declar că, după cunoștința mea, informațiile sunt corecte și complete.</label>
         {err && <p className="err" role="alert">{err}</p>}{msg && <p className="note ok" role="status">{msg}</p>}
         <div><button className="btn">Pregătește e-mailul</button></div></form>
-      <div className="stack"><h2 style={{ fontSize: "1.45rem" }}>Date de contact</h2><dl className="specs" style={{ gridTemplateColumns: "1fr" }}>{([["Administrator", "name"], ["Adresă", "address"], ["Nr. de înregistrare", "reg"], ["CUI", "cui"], ["E-mail", "email"], ["Telefon", "phone"]] as const).map(([t, k]) => <div key={k}><dt>{t}</dt><dd>{operator(k)}</dd></div>)}</dl>
+      <div className="stack"><h2 style={{ fontSize: "1.45rem" }}>Date de contact</h2><dl className="specs" style={{ gridTemplateColumns: "1fr" }}>{([["Administrator", "name"], ["Forma juridică", "form"], ["Număr CVR", "cvr"], ["Adresă", "address"], ["E-mail", "email"], ["Telefon", "phone"]] as const).map(([t, k]) => <div key={k}><dt>{t}</dt><dd>{operator(k)}</dd></div>)}</dl>
         <p className="soft">Adresa de e-mail este și punctul unic de contact pentru utilizatori și autorități, conform Regulamentului (UE) 2022/2065.</p><h2 style={{ fontSize: "1.45rem" }}>Ce urmează după o sesizare</h2><p>Confirmăm primirea, verificăm anunțul și îți comunicăm decizia. Dacă ascundem anunțul, vânzătorul află motivul și poate contesta.</p></div>
     </div></div>;
 }
