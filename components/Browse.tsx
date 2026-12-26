@@ -1,10 +1,11 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BODIES, type Car, FUELS } from "@/lib/data";
 import { eur, km, plain, plural } from "@/lib/format";
 import { topBid, useStore } from "@/lib/store";
 import CarCard, { carName } from "./CarCard";
+import Select, { type Option } from "./Select";
 
 export default function Browse() {
   const { live, bids } = useStore();
@@ -16,6 +17,12 @@ export default function Browse() {
     if (k === "marca") n.delete("model");
     router.replace(`${path}${n.size ? `?${n}` : ""}`, { scroll: false });
   };
+  // Textul stă local cât timp se scrie; URL-ul se actualizează după o scurtă pauză.
+  const [q, setQ] = useState(g("q")), wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const putRef = useRef(put); putRef.current = put;
+  useEffect(() => { clearTimeout(wait.current); setQ(sp.get("q") ?? ""); }, [sp]);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const typeQ = (v: string) => { setQ(v); clearTimeout(wait.current); wait.current = setTimeout(() => putRef.current("q", v), 250); };
   const price = (c: Car) => (c.auction ? topBid(c, bids) : c.price);
   const n = (k: string) => (g(k) && Number.isFinite(+g(k)) ? +g(k) : null);
   const words = plain(g("q")).split(/\s+/).filter(Boolean);
@@ -30,8 +37,8 @@ export default function Browse() {
   const sort = g("sort");
   list.sort((a, b) => sort === "ieftin" ? price(a) - price(b) : sort === "scump" ? price(b) - price(a) : sort === "km" ? a.km - b.km : sort === "nou" ? b.year - a.year : Number(!!b.promoted) - Number(!!a.promoted) || b.createdAt - a.createdAt);
   const uniq = (f: (c: Car) => string, src = live) => [...new Set(src.map(f))].sort((a, b) => a.localeCompare(b, "ro"));
-  const sel = (k: string, label: string, opts: (string | [string, string])[], all = "Toate") =>
-    <label className="field">{label}<select value={g(k)} onChange={(e) => put(k, e.target.value)}><option value="">{all}</option>{opts.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{t}</option>; })}</select></label>;
+  const sel = (k: string, label: string, opts: Option[], all = "Toate") =>
+    <Select label={label} value={g(k)} onChange={(v) => put(k, v)} options={[["", all], ...opts]} />;
   const active = [...sp.keys()].filter((k) => k !== "sort").length;
   const prices = [40000, 60000, 80000, 100000, 120000, 160000, 220000, 300000].map((p) => [String(p), eur(p)] as [string, string]);
   return (
@@ -41,7 +48,7 @@ export default function Browse() {
         <div>
           <button className="btn line wide only-m" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Ascunde filtrele" : `Filtre${active ? ` (${active})` : ""}`}</button>
           <form className={`filters ${open ? "open" : ""}`} style={{ marginTop: open ? 20 : 0 }} onSubmit={(e) => e.preventDefault()} aria-label="Filtre">
-            <label className="field">Caută<input type="search" defaultValue={g("q")} key={active ? "q" : "gol"} placeholder="Model, culoare, oraș" onChange={(e) => put("q", e.target.value)} /></label>
+            <label className="field">Caută<input type="search" value={q} placeholder="Model, culoare, oraș" onChange={(e) => typeQ(e.target.value)} /></label>
             {sel("marca", "Marcă", uniq((c) => c.make))}
             {g("marca") && sel("model", "Model", uniq((c) => c.model, live.filter((c) => c.make === g("marca"))))}
             <div className="two">{sel("pretmin", "Preț de la", prices, "Oricât")}{sel("pretmax", "Preț până la", prices, "Oricât")}</div>
@@ -57,9 +64,9 @@ export default function Browse() {
         <div>
           <div className="row between" style={{ marginBottom: 24 }}>
             <p role="status">{plural(list.length, "mașină", "mașini")}</p>
-            <label className="row small">Ordonează<span className="field"><select value={sort} onChange={(e) => put("sort", e.target.value)}><option value="">Recomandate</option><option value="ieftin">Preț crescător</option><option value="scump">Preț descrescător</option><option value="nou">Cele mai noi</option><option value="km">Kilometri puțini</option></select></span></label>
+            <Select className="field sort" label="Ordonează" value={sort} onChange={(v) => put("sort", v)} options={[["", "Recomandate"], ["ieftin", "Preț crescător"], ["scump", "Preț descrescător"], ["nou", "Cele mai noi"], ["km", "Kilometri puțini"]]} />
           </div>
-          {list.length ? <div className="grid">{list.map((c, i) => <CarCard key={c.id} car={c} eager={i < 3} />)}</div>
+          {list.length ? <><h2 className="sr">Rezultate</h2><div className="grid">{list.map((c, i) => <CarCard key={c.id} car={c} eager={i < 3} />)}</div></>
             : <div className="empty"><h2>Nicio mașină nu se potrivește</h2><p className="soft">Mărește bugetul sau scoate unul dintre filtre.</p><button className="btn" onClick={() => router.replace(path, { scroll: false })}>Șterge filtrele</button></div>}
         </div>
       </div>

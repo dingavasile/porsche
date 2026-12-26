@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
+import Ask from "./Ask";
 import { SITE } from "@/lib/site";
 import { actions } from "@/lib/store";
 const COLS: [string, [string, string][]][] = [
@@ -8,6 +10,7 @@ const COLS: [string, [string, string][]][] = [
   ["Instrumente", [["/finantare", "Calculator de rate"], ["/verificare-vin", "Verificare VIN"], ["/credite-foto", "Credite foto"]]],
 ];
 export default function Footer() {
+  const [ask, setAsk] = useState(false);
   return (
     <footer className="foot"><div className="wrap">
       <div className="cols">
@@ -16,7 +19,8 @@ export default function Footer() {
       </div>
       <div className="end row between soft small">
         <p>Prototip cu anunțuri, dealeri și date demo. Fără legătură cu mărcile auto menționate.</p>
-        <button className="link" onClick={() => { if (confirm("Ștergi tot ce ai adăugat în demo (anunțuri, oferte, mesaje)?")) actions.reset(); }}>Resetează demo</button>
+        <button className="link" onClick={() => setAsk(true)}>Resetează demo</button>
+        <Ask open={ask} title="Resetezi demo-ul?" text="Se șterg anunțurile, ofertele, mesajele și favoritele adăugate de tine în acest browser." yes="Resetează" onYes={() => actions.reset()} onClose={() => setAsk(false)} />
       </div>
     </div></footer>
   );

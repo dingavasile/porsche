@@ -2,13 +2,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { eur, plural } from "@/lib/format";
-import { useStore } from "@/lib/store";
+import { endsAt, useStore } from "@/lib/store";
 import { BODIES } from "@/lib/data";
 import CarCard from "./CarCard";
 import Photo from "./Photo";
+import Select from "./Select";
 
 export default function Home() {
-  const { live, dealers } = useStore();
+  const { live, dealers, ready, startedAt } = useStore();
+  const bidding = live.filter((c) => c.auction && (!ready || endsAt(c, startedAt) > Date.now()));
   const router = useRouter();
   const sale = live.filter((c) => !c.auction), promo = sale.filter((c) => c.promoted), rest = sale.filter((c) => !c.promoted);
   const top = [...promo, ...rest].slice(0, 5);
@@ -24,9 +26,9 @@ export default function Home() {
         <div className="wrap">
           <h1>Mașina ta de duminică.</h1>
           <form className="quick" action={search}>
-            <label>Marcă<select name="marca" defaultValue=""><option value="">Toate mărcile</option>{makes.map(([m]) => <option key={m}>{m}</option>)}</select></label>
-            <label>Caroserie<select name="caroserie" defaultValue=""><option value="">Oricare</option>{BODIES.map((b) => <option key={b}>{b}</option>)}</select></label>
-            <label>Buget maxim<select name="pretmax" defaultValue=""><option value="">Fără limită</option>{[80000, 120000, 160000, 220000].map((p) => <option key={p} value={p}>{eur(p)}</option>)}</select></label>
+            <Select className="q" name="marca" label="Marcă" options={[["", "Toate mărcile"], ...makes.map(([m]) => m)]} />
+            <Select className="q" name="caroserie" label="Caroserie" options={[["", "Oricare"], ...BODIES]} />
+            <Select className="q" name="pretmax" label="Buget maxim" options={[["", "Fără limită"], ...[80000, 120000, 160000, 220000].map((p) => [String(p), eur(p)] as [string, string])]} />
             <button className="btn">Caută mașini</button>
           </form>
         </div>
@@ -40,10 +42,10 @@ export default function Home() {
         <h2 style={{ marginBottom: 20 }}>Alege după marcă</h2>
         <div className="makes">{makes.map(([m, n]) => <Link key={m} href={`/masini?marca=${encodeURIComponent(m)}`}>{m}<span>{plural(n, "mașină", "mașini")}</span></Link>)}</div>
       </section>
-      <section className="dark"><div className="wrap section">
+      {bidding.length > 0 && <section className="dark"><div className="wrap section">
         <div className="head"><div><h2>Licitații în desfășurare</h2><p className="lead">Istoricul e la vedere, iar oferta curentă la fel.</p></div><Link className="link" href="/licitatii">Toate licitațiile</Link></div>
-        <div className="grid">{live.filter((c) => c.auction).map((c) => <CarCard key={c.id} car={c} />)}</div>
-      </div></section>
+        <div className="grid">{bidding.map((c) => <CarCard key={c.id} car={c} />)}</div>
+      </div></section>}
       <section className="wrap section">
         <h2 style={{ marginBottom: 32 }}>Vinzi o mașină?</h2>
         <div className="split">

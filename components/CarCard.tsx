@@ -23,7 +23,7 @@ export default function CarCard({ car, sizes = "(max-width: 700px) 100vw, 33vw",
       <div className="stack" style={{ gap: 6 }}>
         <h3><Link href={`/masini/${car.id}`}>{carName(car)}</Link></h3>
         <p className="soft num">{car.year}, {km(car.km)}, {car.hp} CP, {car.fuel.toLowerCase()}</p>
-        <p className="price num">{car.auction ? <><span className="soft small">Ofertă curentă </span>{eur(topBid(car, bids))}</> : eur(car.price)}</p>
+        <p className="price num">{car.auction ? <><span className="soft small">{bids[car.id]?.length ? "Ofertă curentă" : "Pornire de la"} </span>{eur(topBid(car, bids))}</> : eur(car.price)}</p>
         <p className="soft small">{car.city}, {car.sellerKind === "juridic" ? car.sellerName : "persoană fizică"}</p>
       </div>
     </article>

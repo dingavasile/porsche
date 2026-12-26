@@ -20,7 +20,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="ro" className={font.variable}>
       <body>
         <a href="#continut" className="skip">Sari la conținut</a>
-        <p className="demo" role="note"><strong>Prototip, date demonstrative.</strong> Mașinile, prețurile și vânzătorii sunt fictivi.</p>
+        <aside className="demo" aria-label="Notă despre prototip"><strong>Prototip, date demonstrative.</strong> Mașinile, prețurile și vânzătorii sunt fictivi.</aside>
         <div className="shell">
           <Header />
           <main id="continut">{children}</main>

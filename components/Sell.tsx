@@ -6,6 +6,7 @@ import { BODIES, type Car, FUELS } from "@/lib/data";
 import { cleanVin, eur, km, validCui, validVin } from "@/lib/format";
 import { actions, currentSeller, useStore } from "@/lib/store";
 import { Close } from "./Icons";
+import FilePick from "./FilePick";
 import Photo from "./Photo";
 
 const STEPS = ["Mașina", "Detalii", "Fotografii", "Preț și contact", "Verificare"];
@@ -21,8 +22,8 @@ async function shrink(file: File): Promise<string> {
 function check(step: number, f: F): Partial<Record<keyof F, string>> {
   const e: Partial<Record<keyof F, string>> = {}, year = new Date().getFullYear();
   if (step === 0) { if (!f.make.trim()) e.make = "Scrie marca."; if (!f.model.trim()) e.model = "Scrie modelul."; if (!(+f.year >= 1900 && +f.year <= year + 1)) e.year = `Scrie un an între 1900 și ${year + 1}.`; if (f.km === "" || +f.km > 2e6) e.km = "Scrie rulajul în kilometri."; if (f.vin && !validVin(cleanVin(f.vin))) e.vin = "Seria are 17 litere și cifre, fără I, O sau Q."; }
-  if (step === 1) { if (!(+f.hp > 0 && +f.hp < 3000)) e.hp = "Scrie puterea în cai putere."; if (!f.color.trim()) e.color = "Scrie culoarea."; if (!f.city.trim()) e.city = "Scrie orașul."; if (f.text.trim().length < 30) e.text = "Scrie cel puțin 30 de caractere despre mașină."; }
-  if (step === 3) { if (!(+f.price >= 500)) e.price = "Scrie un preț de cel puțin 500 €."; if (f.name.trim().length < 2) e.name = "Scrie numele."; if (!/^(\+?40|0)\d{9}$/.test(f.phone.replace(/[\s.-]/g, ""))) e.phone = "Scrie un număr românesc, de exemplu 07xx xxx xxx."; if (f.kind === "juridic" && !validCui(f.cui)) e.cui = "CUI-ul nu este valid. Verifică cifrele."; }
+  if (step === 1) { if (!(+f.hp > 0 && +f.hp < 3000)) e.hp = "Scrie puterea în cai putere."; if (!f.color.trim()) e.color = "Scrie culoarea."; if (!f.city.trim()) e.city = "Scrie orașul."; if (!(+f.owners >= 1 && +f.owners <= 50)) e.owners = "Scrie numărul de proprietari."; if (f.text.trim().length < 30) e.text = "Scrie cel puțin 30 de caractere despre mașină."; }
+  if (step === 3) { if (!(+f.price >= 500)) e.price = "Scrie un preț de cel puțin 500 €."; if (f.name.trim().length < 2) e.name = "Scrie numele."; if (!/^(\+40|0040|0)\d{9}$/.test(f.phone.replace(/[\s.-]/g, ""))) e.phone = "Scrie un număr românesc, de exemplu 07xx xxx xxx."; if (f.kind === "juridic" && !validCui(f.cui)) e.cui = "CUI-ul nu este valid. Verifică cifrele."; }
   return e;
 }
 export default function Sell() {
@@ -47,8 +48,8 @@ export default function Sell() {
     if (!me) actions.setRole("fizic");
     setDone(true);
   };
-  const add = async (files: FileList | null) => {
-    if (!files) return; setBusy(true); setMsg("");
+  const add = async (files: File[]) => {
+    if (!files.length) return; setBusy(true); setMsg("");
     const room = 8 - photos.length, picked = [...files], out: string[] = []; let bad = 0;
     for (const x of picked.slice(0, room)) { try { out.push(await shrink(x)); } catch { bad++; } }
     setPhotos((p) => [...p, ...out]); setBusy(false);
@@ -66,7 +67,7 @@ export default function Sell() {
       <h2 ref={title} tabIndex={-1} style={{ outline: "none" }}>{STEPS[step]}</h2>
       {step === 0 && <div className="form">{inp("make", "Marcă")}{inp("model", "Model")}{inp("trim", "Versiune", { hint: "Opțional" })}{inp("year", "An fabricație", { numeric: true })}{inp("km", "Kilometri", { numeric: true })}{inp("vin", "Serie VIN", { hint: "Opțional. Crește încrederea cumpărătorilor." })}{pick("fuel", "Combustibil", FUELS)}{pick("body", "Caroserie", BODIES)}</div>}
       {step === 1 && <div className="form">{inp("hp", "Putere, în CP", { numeric: true })}{inp("color", "Culoare")}{inp("city", "Oraș")}{inp("owners", "Număr de proprietari", { numeric: true })}{pick("gearbox", "Cutie de viteze", ["Automată", "Manuală"])}<label className="field full">Descriere<textarea value={f.text} aria-invalid={!!err.text} aria-describedby="text-e" onChange={(e) => setF({ ...f, text: e.target.value })} /><span id="text-e" className={err.text ? "err" : "hint"}>{err.text ?? "Întreținere, dotări, defecte cunoscute."}</span></label></div>}
-      {step === 2 && <div className="stack"><label className="field">Fotografii, maximum 8<input type="file" accept="image/*" multiple disabled={busy || photos.length >= 8} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} /><span className="hint">Prima fotografie devine coperta anunțului.</span></label>{busy && <p role="status">Se pregătesc fotografiile.</p>}<div className="photos">{photos.map((p, i) => <div key={i}><Photo id={p} alt={`Fotografia ${i + 1}`} /><button type="button" className="icon" aria-label={`Șterge fotografia ${i + 1}`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}><Close /></button></div>)}</div></div>}
+      {step === 2 && <div className="stack"><FilePick label={`Fotografii (${photos.length} din 8)`} button="Alege fotografii" hint="Sau trage-le aici. Prima devine coperta anunțului." accept="image/*" multiple disabled={busy || photos.length >= 8} onFiles={(x) => void add(x)} />{busy && <p role="status">Se pregătesc fotografiile.</p>}<div className="photos">{photos.map((p, i) => <div key={i}><Photo id={p} alt={`Fotografia ${i + 1}`} /><button type="button" className="icon" aria-label={`Șterge fotografia ${i + 1}`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}><Close /></button></div>)}</div></div>}
       {step === 3 && <div className="form">{pick("kind", "Vinzi ca", [["fizic", "Persoană fizică"], ["juridic", "Persoană juridică"]], !!me)}{inp("name", f.kind === "juridic" ? "Denumirea firmei" : "Nume")}{inp("phone", "Telefon", { type: "tel" })}{f.kind === "juridic" && inp("cui", "CUI", { full: true, hint: "Verificăm acum doar cifra de control. Administratorul confirmă firma." })}{pick("type", "Tip de vânzare", [["fix", "Preț fix"], ["licitatie", "Licitație"]])}{inp("price", f.type === "fix" ? "Preț, în euro" : "Preț de pornire, în euro", { numeric: true })}{f.type === "licitatie" && pick("days", "Durată", [["3", "3 zile"], ["7", "7 zile"], ["14", "14 zile"]])}</div>}
       {step === 4 && <div className="stack">{photos[0] && <div className="shot" style={{ maxWidth: 520 }}><Photo id={photos[0]} alt="Coperta anunțului" /></div>}<h3>{[f.make, f.model, f.trim].filter(Boolean).join(" ")}</h3><dl className="specs">{[["An", f.year], ["Kilometri", km(+f.km)], ["Putere", `${f.hp} CP`], ["Combustibil", f.fuel], ["Cutie", f.gearbox], ["Oraș", f.city], [f.type === "fix" ? "Preț" : "Pornire licitație", eur(+f.price)], ["Vânzător", f.name], ["Telefon", f.phone]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl><p>{f.text}</p></div>}
       {msg && <p className="err" role="alert">{msg}</p>}

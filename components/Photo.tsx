@@ -1,7 +1,7 @@
 import { photoUrl } from "@/lib/format";
 /** Imagine responsivă: CDN-ul Unsplash pentru demo, data URL pentru pozele încărcate de vânzător. */
 export default function Photo({ id, alt, sizes = "100vw", eager }: { id?: string; alt: string; sizes?: string; eager?: boolean }) {
-  if (!id) return <div className="noimg" role="img" aria-label="Fără fotografie" />;
+  if (!id) return <div className="noimg" role="img" aria-label="Fără fotografie"><span aria-hidden="true">Fără fotografie</span></div>;
   const local = id.startsWith("data:");
   return (
     // eslint-disable-next-line @next/next/no-img-element

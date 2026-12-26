@@ -13,6 +13,7 @@ export default function Header() {
   const path = usePathname();
   const { favs, role } = useStore();
   const [open, setOpen] = useState(false);
+  const roleName = role === "vizitator" ? "Cont" : ROLES.find((r) => r[0] === role)![1];
   const menu = useRef<HTMLDetailsElement>(null);
   const close = () => { if (menu.current) menu.current.open = false; };
   useEffect(() => { setOpen(false); close(); }, [path]);
@@ -32,7 +33,7 @@ export default function Header() {
         <div className="tools">
           <Link href="/favorite" className="icon" aria-label={`Favorite: ${favs.length}`}><Heart />{favs.length > 0 && <b>{favs.length}</b>}</Link>
           <details className="role" ref={menu}>
-            <summary aria-label="Cont demo"><User /><span>{role === "vizitator" ? "Cont" : ROLES.find((r) => r[0] === role)![1]}</span></summary>
+            <summary aria-label={roleName}><User /><span>{roleName}</span></summary>
             <div className="pop">
               <p>Prototip: alege cu ce rol vezi site-ul.</p>
               {ROLES.map(([r, t]) => <button key={r} aria-pressed={role === r} onClick={() => { actions.setRole(r); close(); }}>{t}</button>)}

@@ -5,6 +5,7 @@ import type { Car } from "@/lib/data";
 import { eur, km, num } from "@/lib/format";
 import { actions, BID_STEP, currentSeller, topBid, useStore } from "@/lib/store";
 import CarCard, { carName, FavButton } from "./CarCard";
+import Ask from "./Ask";
 import Countdown, { useLeft } from "./Countdown";
 import Finance from "./Finance";
 import Photo from "./Photo";
@@ -60,16 +61,16 @@ function AuctionHead({ car }: { car: Car }) {
 function BidForm({ car }: { car: Car }) {
   const { bids } = useStore(); const left = useLeft(car);
   const min = topBid(car, bids) + BID_STEP;
-  const [v, setV] = useState(""), [err, setErr] = useState("");
+  const [v, setV] = useState(""), [err, setErr] = useState(""), [offer, setOffer] = useState(0);
   if (left === 0) return <p className="note">Licitația s-a încheiat. Poți contacta vânzătorul.</p>;
   const submit = (e: React.FormEvent) => {
     e.preventDefault(); const n = v ? +v : min;
     if (!Number.isInteger(n) || n < min) return setErr(`Oferta minimă este ${eur(min)}.`);
     if (n > car.price * 2) return setErr("Suma pare greșită. Verifică numărul de zerouri.");
-    if (!confirm(`Trimiți oferta demo de ${eur(n)}?`)) return;
-    setErr(actions.bid(car.id, n) ? "" : "Oferta nu a putut fi salvată în browser."); setV("");
+    setErr(""); setOffer(n);
   };
-  return <form className="stack" onSubmit={submit} noValidate><label className="field">Oferta ta, în euro<input inputMode="numeric" value={v} placeholder={String(min)} aria-invalid={!!err} aria-describedby="bid-e" onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} /><span id="bid-e" className={err ? "err" : "hint"} role={err ? "alert" : undefined}>{err || `Minimum ${eur(min)}. Ofertele sunt demonstrative.`}</span></label><button className="btn">Licitează</button></form>;
+  const send = () => { setErr(actions.bid(car.id, offer) ? "" : "Oferta nu a putut fi salvată în browser."); setV(""); };
+  return <><Ask open={offer > 0} title={`Licitezi ${eur(offer)}?`} text={`${carName(car)}. Oferta este demonstrativă și nu te obligă la nimic.`} yes="Trimite oferta" onYes={send} onClose={() => setOffer(0)} /><form className="stack" onSubmit={submit} noValidate><label className="field">Oferta ta, în euro<input inputMode="numeric" value={v} placeholder={String(min)} aria-invalid={!!err} aria-describedby="bid-e" onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} /><span id="bid-e" className={err ? "err" : "hint"} role={err ? "alert" : undefined}>{err || `Minimum ${eur(min)}. Ofertele sunt demonstrative.`}</span></label><button className="btn">Licitează</button></form></>;
 }
 function Contact({ car }: { car: Car }) {
   const [mode, setMode] = useState<"" | "mesaj" | "vizionare">(""), [tel, setTel] = useState(false), [done, setDone] = useState(""), [err, setErr] = useState("");
@@ -77,7 +78,7 @@ function Contact({ car }: { car: Car }) {
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget), s = (k: string) => String(f.get(k) ?? "").trim();
     if (s("name").length < 2) return setErr("Scrie numele tău.");
-    if (!/^(\+?40|0)\d{9}$/.test(s("phone").replace(/[\s.-]/g, ""))) return setErr("Scrie un număr de telefon românesc, de exemplu 07xx xxx xxx.");
+    if (!/^(\+40|0040|0)\d{9}$/.test(s("phone").replace(/[\s.-]/g, ""))) return setErr("Scrie un număr de telefon românesc, de exemplu 07xx xxx xxx.");
     if (mode === "vizionare" && (!s("date") || s("date") < today)) return setErr("Alege o zi de azi înainte.");
     if (!mode) return;
     if (!actions.addLead({ carId: car.id, kind: mode, name: s("name"), phone: s("phone"), text: s("text"), date: s("date") || undefined })) return setErr("Mesajul nu a putut fi salvat în browser.");

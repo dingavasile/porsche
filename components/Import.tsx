@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BODIES, type Car, FUELS } from "@/lib/data";
 import { eur, km, parseCsv, plain, plural } from "@/lib/format";
 import { actions } from "@/lib/store";
+import FilePick from "./FilePick";
 type Row = { line: number; car?: Omit<Car, "id" | "createdAt" | "status">; error?: string; label: string };
 const COLS = ["marca", "model", "versiune", "an", "km", "pret", "combustibil", "caroserie", "cutie", "putere", "culoare", "oras", "descriere"];
 const REQUIRED = ["marca", "model", "an", "km", "pret", "combustibil", "caroserie", "putere", "oras"];
@@ -24,7 +25,7 @@ export default function Import({ seller, room }: { seller: { id: string; name: s
   };
   const good = rows?.filter((r) => r.car) ?? [];
   return <div className="stack narrow" style={{ gap: 24 }}><p>Coloane obligatorii: {REQUIRED.join(", ")}. Mai ai loc pentru {plural(room, "anunț", "anunțuri")} în contract.</p>
-    <label className="field">Fișier CSV<input type="file" accept=".csv,text/csv" onChange={async (e) => { const x = e.target.files?.[0]; if (x) { const t = await x.text(); setText(t); read(t); } }} /></label>
+    <FilePick label="Fișier CSV" button="Alege fișierul" hint="Sau trage-l aici." accept=".csv,text/csv" onFiles={async ([x]) => { if (x) { const t = await x.text(); setText(t); read(t); } }} />
     <label className="field">Sau lipește conținutul<textarea value={text} spellCheck={false} onChange={(e) => { setText(e.target.value); setRows(null); }} /></label>
     <div className="row"><button className="btn" disabled={!text.trim()} onClick={() => read(text)}>Verifică stocul</button><button className="btn line" onClick={() => { setText(SAMPLE); read(SAMPLE); }}>Folosește un exemplu</button></div>
     {err && <p className="err" role="alert">{err}</p>}{done && <p className="note ok" role="status">{done}</p>}
