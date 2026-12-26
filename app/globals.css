@@ -19,7 +19,7 @@ button{cursor:pointer}:focus-visible{outline:2px solid var(--ink);outline-offset
 .head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(24px,3vw,44px)}
 .head>div{display:grid;gap:12px}
 .stack{display:grid;gap:16px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
-.auth{max-width:440px;gap:24px}.auth .btn{width:100%}.auth img{background:#fff}
+.auth{max-width:440px;gap:24px}.auth .btn{width:100%}.qr{box-sizing:border-box;width:320px;max-width:100%;aspect-ratio:1;padding:22px;background:#fff;border:1px solid var(--line);border-radius:var(--r)}.key{margin-top:8px;font:560 1.05rem/1.7 ui-monospace,monospace;user-select:all}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:10px 16px;z-index:99}
 

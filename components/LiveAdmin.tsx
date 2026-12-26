@@ -9,6 +9,8 @@ import { carName } from "./CarCard";
 import { LoadError } from "./LiveAccount";
 import Photo from "./Photo";
 
+/** SVG-ul primit nu are viewBox, deci s-ar tăia la redimensionare. */
+const scalable = (qr: string) => { const w = /<svg[^>]*?\swidth="(\d+)"/.exec(qr)?.[1]; return !w || /<svg[^>]*viewBox/.test(qr) ? qr : qr.replace("<svg", `<svg viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges"`); };
 /** Al doilea factor: baza de date refuză acțiunile de administrator fără el. */
 function SecondFactor() {
   const [f, setF] = useState<{ id: string; qr?: string; secret?: string } | null>(null), [err, setErr] = useState(""), [busy, setBusy] = useState(false), once = useRef(false);
@@ -20,12 +22,12 @@ function SecondFactor() {
         const ok = data.totp[0]; if (ok) return setF({ id: ok.id });
         for (const x of data.all) if (x.status === "unverified") await mfa.unenroll({ factorId: x.id });
         const n = await mfa.enroll({ factorType: "totp" }); if (n.error) throw n.error;
-        setF({ id: n.data.id, qr: n.data.totp.qr_code, secret: n.data.totp.secret });
+        setF({ id: n.data.id, qr: scalable(n.data.totp.qr_code), secret: n.data.totp.secret });
       } catch { setErr("Verificarea în doi pași nu a putut porni. Reîncarcă pagina."); }
     })();
   }, []);
   return <div className="auth stack"><h1>Cod din telefon</h1>
-    {f?.qr && <><p>Scanează codul cu o aplicație de autentificare, de exemplu Google Authenticator sau Parole de la Apple.</p>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={f.qr} alt="Cod QR pentru aplicația de autentificare" width={200} height={200} /><details><summary>Nu pot scana codul</summary><p style={{ overflowWrap: "anywhere" }}>{f.secret}</p></details></>}
+    {f?.qr && <><p>Scanează codul cu o aplicație de autentificare, de exemplu Google Authenticator sau Parole de la Apple.</p>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={f.qr} alt="Cod QR pentru aplicația de autentificare" className="qr" /><details><summary>Nu pot scana codul</summary><p style={{ marginTop: 12 }}>În aplicație alege introducerea manuală a unei chei, bazată pe timp, și scrie:</p><p className="key">{f.secret?.match(/.{1,4}/g)?.join(" ")}</p></details></>}
     <form className="stack" noValidate onSubmit={async (e) => { e.preventDefault(); if (!f) return; const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/\s/g, ""); if (!/^\d{6}$/.test(code)) return setErr("Scrie cele 6 cifre din aplicație."); setBusy(true); setErr(""); try { const { error } = await sb().auth.mfa.challengeAndVerify({ factorId: f.id, code }); if (error) setErr(explain(error)); else await reload(); } catch (x) { setErr(explain(x)); } setBusy(false); }}>
       <label className="field">Codul de 6 cifre<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} /></label>{err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={!f || busy}>Continuă</button></form></div>;
 }
