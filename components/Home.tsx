@@ -22,7 +22,7 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <Photo id="1778432999466-1f0a0705d481" alt="Porsche 911 GT2 RS pe un drum de munte" eager />
+        <div className="bg"><Photo id="1778432999466-1f0a0705d481" alt="Porsche 911 GT2 RS pe un drum de munte" eager /></div>
         <div className="wrap">
           <h1>Mașina ta de duminică.</h1>
           <form className="quick" action={search}>
