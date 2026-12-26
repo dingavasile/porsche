@@ -6,6 +6,7 @@ import type { Car, Status } from "@/lib/data";
 import { clearDraft } from "@/lib/draft";
 import { eur, km, plural, validCui } from "@/lib/format";
 import { changePassword, endRecovery, explain, type Profile, reload, removeListing, saveProfile, sb, setListing, useLive } from "@/lib/live";
+import { LEGAL_DATE } from "@/lib/site";
 import { useStore } from "@/lib/store";
 import { StatusTag } from "./Account";
 import Ask from "./Ask";
@@ -27,12 +28,13 @@ export function Login() {
       if (s("name").length < 2) return setErr("Scrie numele.");
       if (kind === "juridic" && !validCui(s("cui"))) return setErr("CUI-ul nu este valid. Verifică cifrele.");
       if (password.length < 10) return setErr("Parola are nevoie de cel puțin 10 caractere.");
+      if (!f.get("terms")) return setErr("Acceptă termenii ca să creezi contul.");
     } else if (mode === "intra" && !password) return setErr("Scrie parola.");
     setBusy(true); setErr("");
     const to = `${location.origin}/cont`, auth = sb().auth;
     try {
       const { error } = mode === "intra" ? await auth.signInWithPassword({ email, password }) : mode === "uitat" ? await auth.resetPasswordForEmail(email, { redirectTo: to })
-        : await auth.signUp({ email, password, options: { emailRedirectTo: to, data: { kind, name: s("name"), ...(kind === "juridic" ? { cui: s("cui") } : {}) } } });
+        : await auth.signUp({ email, password, options: { emailRedirectTo: to, data: { kind, name: s("name"), terms: LEGAL_DATE, ...(kind === "juridic" ? { cui: s("cui") } : {}) } } });
       if (error) setErr(explain(error)); else if (mode !== "intra") setSent(mode === "nou" ? `Dacă adresa ${email} nu are deja cont, ai primit un e-mail. Apasă linkul din el ca să activezi contul.` : `Dacă există un cont pentru ${email}, ai primit un link de resetare.`);
     } catch (x) { setErr(explain(x)); } finally { setBusy(false); }
   };
@@ -43,6 +45,7 @@ export function Login() {
         <label className="field">{kind === "juridic" ? "Denumirea firmei" : "Nume afișat în anunțuri"}<input name="name" maxLength={80} autoComplete={kind === "juridic" ? "organization" : "name"} /></label>{kind === "juridic" && <label className="field">CUI<input name="cui" maxLength={12} /></label>}</>}
       <label className="field">E-mail<input name="email" type="email" autoComplete="email" /></label>
       {mode !== "uitat" && <Password name="password" label="Parolă" fresh={mode === "nou"} hint={mode === "nou" ? "Cel puțin 10 caractere." : undefined} />}
+      {mode === "nou" && <><label className="check"><input type="checkbox" name="terms" /><span>Am cel puțin 18 ani și accept <Link className="link" href="/termeni" target="_blank">termenii</Link>.</span></label><p className="hint soft small">Cum folosim datele găsești în <Link className="link" href="/confidentialitate" target="_blank">politica de confidențialitate</Link>.</p></>}
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn" disabled={busy}>{busy ? "Se trimite" : mode === "uitat" ? "Trimite linkul" : TITLE[mode]}</button>
     </form>

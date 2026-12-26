@@ -79,7 +79,7 @@ function Sheet({ car, name, specs, state }: { car: Car; name: string; specs: [st
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
   const pdf = async () => { setBusy(true); setMsg(""); try { const { carPdf } = await import("@/lib/pdf"); const { doc, file } = await carPdf(car, name, specs, state); doc.save(file); } catch { setMsg("Fișa nu a putut fi creată. Încearcă din nou."); } setBusy(false); };
   const share = async () => { const url = location.href; if (navigator.share) { try { await navigator.share({ title: name, url }); } catch { /* renunțat */ } return; } try { await navigator.clipboard.writeText(url); setMsg("Linkul a fost copiat."); } catch { setMsg(url); } };
-  return <div className="sheet"><button className="btn line wide" disabled={busy} onClick={() => void pdf()}>{busy ? "Se pregătește fișa" : "Descarcă fișa PDF"}</button><button className="btn line wide" onClick={() => void share()}>Trimite anunțul</button><p className="small soft" role="status">{msg || `${plural(car.photos.length, "fotografie", "fotografii")} în anunț`}</p></div>;
+  return <div className="sheet"><button className="btn line wide" disabled={busy} onClick={() => void pdf()}>{busy ? "Se pregătește fișa" : "Descarcă fișa PDF"}</button><button className="btn line wide" onClick={() => void share()}>Trimite anunțul</button><p className="small soft" role="status">{msg || `${plural(car.photos.length, "fotografie", "fotografii")} în anunț`}</p><Link className="link small" href={`/contact?anunt=${car.id}`}>Semnalează anunțul</Link></div>;
 }
 function Phone({ id, whatsapp, name }: { id: string; whatsapp?: boolean; name: string }) {
   const [tel, setTel] = useState(""), [err, setErr] = useState(false);

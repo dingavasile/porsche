@@ -9,6 +9,7 @@ const COLS: [string, [string, string][]][] = [
   ["Cumpără", [["/masini", "Toate mașinile"], ["/licitatii", "Licitații"], ["/dealeri", "Dealeri"], ["/favorite", "Favorite și comparație"]]],
   ["Vinde", [["/vinde", "Adaugă anunț"], ["/cont", "Contul meu"], ["/admin", "Administrare"]]],
   ["Instrumente", [["/finantare", "Calculator de rate"], ["/verificare-vin", "Verificare VIN"], ["/credite-foto", "Credite foto"]]],
+  ["Informații", [["/contact", "Contact și sesizări"], ["/termeni", "Termeni și condiții"], ["/confidentialitate", "Confidențialitate"]]],
 ];
 export default function Footer() {
   const [ask, setAsk] = useState(false);
@@ -20,6 +21,7 @@ export default function Footer() {
       </div>
       <div className="end row between soft small">
         <p>{LIVE ? "Site în testare, cu unele anunțuri de exemplu." : "Prototip cu anunțuri, dealeri și date demo."} Fără legătură cu mărcile auto menționate.</p>
+        <a className="link" href="https://reclamatiisal.anpc.ro" target="_blank" rel="noreferrer">ANPC, soluționarea alternativă a litigiilor</a>
         {!LIVE && <button className="link" onClick={() => setAsk(true)}>Resetează demo</button>}
         <Ask open={ask} title="Resetezi demo-ul?" text="Se șterg anunțurile, ofertele, mesajele și favoritele adăugate de tine în acest browser." yes="Resetează" onYes={() => actions.reset()} onClose={() => setAsk(false)} />
       </div>
