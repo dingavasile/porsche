@@ -3,10 +3,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BODIES, type Car, DAMAGE, DRIVES, EUROS, FUELS, SERVICE } from "@/lib/data";
+import { clearDraft, loadDraft, saveDraft, savePhotos } from "@/lib/draft";
 import { EQUIPMENT } from "@/lib/equipment";
 import { cleanVin, eur, km, readMonth, showMonth, validCui, validVin, VAT } from "@/lib/format";
 import { LIVE, publish, useLive } from "@/lib/live";
 import { actions, useStore } from "@/lib/store";
+import Ask from "./Ask";
 import { Close } from "./Icons";
 import FilePick from "./FilePick";
 import { Login } from "./LiveAccount";
@@ -47,6 +49,24 @@ export default function Sell() {
   const [eq, setEq] = useState<string[]>([]), [vat, setVat] = useState(false), [wa, setWa] = useState(false);
   const title = useRef<HTMLHeadingElement>(null), form = useRef<HTMLFormElement>(null);
   useEffect(() => { if (me) setF((x) => ({ ...x, kind: me.kind, name: LIVE ? me.name : x.name || me.name, phone: x.phone || profile?.phone || "" })); }, [role, me?.id]);
+  // Ciorna: se citește o dată pentru contul curent, apoi se salvează la fiecare schimbare.
+  const user = me?.id ?? (LIVE ? "" : "demo"), [loaded, setLoaded] = useState(""), [kept, setKept] = useState<number | null>(null), [textOk, setTextOk] = useState(true), [photosOk, setPhotosOk] = useState(true), [drop, setDrop] = useState(false), sent = useRef(false), saved = textOk && photosOk;
+  useEffect(() => {
+    if (!ready || !user) return; let on = true;
+    void loadDraft<F>(user).then((d) => {
+      if (!on) return;
+      if (d) { setF((x) => ({ ...x, ...d.f, ...(me && { kind: me.kind }), ...(LIVE && me && { name: me.name }) })); setEq(d.eq ?? []); setVat(!!d.vat); setWa(!!d.wa); setPhotos(d.photos.slice(0, MAX)); setStep(Math.max(0, Math.min(d.step || 0, d.photos.length ? 5 : 3))); setKept(d.at); }
+      setLoaded(user);
+    });
+    return () => { on = false; };
+  }, [ready, user]);
+  const typed = step > 0 || eq.length > 0 || photos.length > 0 || (Object.keys(blank) as (keyof F)[]).some((k) => !["kind", "name", "phone"].includes(k) && f[k] !== blank[k]);
+  useEffect(() => { if (loaded && loaded === user && typed && !sent.current) setTextOk(saveDraft(user, { step, f, eq, vat, wa })); }, [loaded, user, typed, step, f, eq, vat, wa]);
+  useEffect(() => { if (loaded && loaded === user && !sent.current) void savePhotos(user, photos).then((ok) => setPhotosOk(ok || !photos.length)); }, [loaded, user, photos]);
+  // Avertisment doar când chiar s-ar pierde ceva: poze în lucru, trimitere pornită sau ciornă nesalvată.
+  const risky = busy || (typed && !saved && !done);
+  useEffect(() => { if (!risky) return; const stop = (e: BeforeUnloadEvent) => { e.preventDefault(); }; addEventListener("beforeunload", stop); return () => removeEventListener("beforeunload", stop); }, [risky]);
+  const wipe = () => { void clearDraft(user); setF({ ...blank, ...(me && { kind: me.kind, name: me.name }), phone: profile?.phone || "" }); setEq([]); setVat(false); setWa(false); setPhotos([]); setErr({}); setMsg(""); setStep(0); setKept(null); };
   const dealerLimit = !LIVE && role === "dealer" && me ? deals[me.id].limit : Infinity;
   const used = allCars.filter((c) => c.sellerId === me?.id && (c.status === "activ" || c.status === "in_asteptare")).length;
   const go = (n: number) => { setStep(n); setMsg(""); setTimeout(() => title.current?.focus(), 0); };
@@ -62,9 +82,11 @@ export default function Sell() {
     if (car.auction) car.auction.endsInHours = +f.days * 24;
     if (LIVE) {
       setBusy(true); setMsg(""); const bad = await publish({ ...car, phone: f.phone.replace(/[\s.-]/g, "") }, photos); setBusy(false);
-      return bad ? setMsg(bad) : router.push("/cont?trimis=1");
+      if (bad) return setMsg(bad);
+      sent.current = true; await clearDraft(user); return router.push("/cont?trimis=1");
     }
     if (!actions.addCars([car])) return setMsg("Browserul nu mai are loc pentru poze. Scoate câteva și încearcă din nou.");
+    sent.current = true; await clearDraft(user);
     if (!me) actions.setRole("fizic");
     setDone(true);
   };
@@ -82,11 +104,14 @@ export default function Sell() {
   const box = (label: string, on: boolean, set: (v: boolean) => void) => <label key={label}><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />{label}</label>;
   const opt = (k: keyof F, label: string, opts: readonly string[]) => pick(k, label, [["", "Nu precizez"], ...opts.map((o) => [o, o] as [string, string])]);
   if (LIVE && !ready) return <div className="wrap page"><p role="status">Se încarcă.</p></div>;
+  if (user && loaded !== user) return <div className="wrap page"><p role="status">Se încarcă formularul.</p></div>;
   if (LIVE && !me) return <div className="wrap page">{email ? <p role="alert">Contul nu a putut fi încărcat. Reîncarcă pagina.</p> : <><p className="note" style={{ marginBottom: 32 }}>Ca să adaugi un anunț ai nevoie de un cont.</p><Login /></>}</div>;
   const sale = <fieldset className="field full"><legend style={{ marginBottom: 8 }}>Opțiuni</legend><div className="choice">{box("Răspund și pe WhatsApp", wa, setWa)}{f.kind === "juridic" && box("TVA deductibil", vat, setVat)}</div>{vat && f.kind === "juridic" && +f.price > 0 && <p className="hint num" style={{ marginTop: 8 }}>Prețul fără TVA apare în anunț: {eur(+f.price / (1 + VAT))}.</p>}</fieldset>;
-  if (done) return <div className="wrap page"><div className="empty"><h1>Anunțul a fost trimis</h1><p className="lead">Apare pe site după ce îl aprobă un administrator. În demo, îl poți aproba chiar tu din rolul Administrator.</p><div className="row"><Link className="btn" href="/cont">Vezi contul</Link><button className="btn line" onClick={() => { setF(blank); setPhotos([]); setEq([]); setVat(false); setWa(false); setStep(0); setDone(false); }}>Adaugă altă mașină</button></div></div></div>;
+  if (done) return <div className="wrap page"><div className="empty"><h1>Anunțul a fost trimis</h1><p className="lead">Apare pe site după ce îl aprobă un administrator. În demo, îl poți aproba chiar tu din rolul Administrator.</p><div className="row"><Link className="btn" href="/cont">Vezi contul</Link><button className="btn line" onClick={() => { sent.current = false; wipe(); setDone(false); }}>Adaugă altă mașină</button></div></div></div>;
   return <div className="wrap page">
     <div className="head"><div><h1>Vinde mașina</h1><p className="lead">Șase pași scurți. Anunțul apare pe site după ce îl aprobă un administrator.</p></div></div>
+    {kept !== null && <div className="note row between" role="status" style={{ marginBottom: 28 }}><span>Ai continuat ciorna din {new Date(kept).toLocaleString("ro-RO", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.</span><button type="button" className="link" style={{ padding: 0 }} onClick={() => setDrop(true)}>Începe de la zero</button></div>}
+    <Ask open={drop} title="Ștergi ciorna?" text="Datele și fotografiile completate până acum dispar din acest browser." yes="Șterge ciorna" onYes={wipe} onClose={() => setDrop(false)} />
     <ol className="steps">{STEPS.map((s, i) => <li key={s} className={i <= step ? "on" : ""} aria-current={i === step ? "step" : undefined}>{s}</li>)}</ol>
     <div className="sell"><form ref={form} onSubmit={next} noValidate className="stack" style={{ gap: 28 }}>
       <h2 ref={title} tabIndex={-1} style={{ outline: "none" }}>{STEPS[step]}</h2>
@@ -101,6 +126,7 @@ export default function Sell() {
       {step === 5 && <div className="stack">{photos[0] && <div className="shot" style={{ maxWidth: 520 }}><Photo id={photos[0]} alt="Coperta anunțului" /></div>}<h3>{[f.make, f.model, f.trim].filter(Boolean).join(" ")}</h3><dl className="specs">{[["An", f.year], ["Kilometri", km(+f.km)], ["Putere", `${f.hp} CP`], ["Combustibil", f.fuel], ["Cutie", f.gearbox], ["Tracțiune", f.drive], ["Normă de poluare", f.fuel === "Electric" ? "" : f.euro], ["Prima înmatriculare", showMonth(readMonth(f.firstReg))], ["Istoric de service", f.service], ["Daune", f.damage], ["ITP până în", showMonth(readMonth(f.itp))], ["Garanție până în", showMonth(readMonth(f.warranty))], ["Dotări", String(eq.length + others(f).length)], ["Fotografii", String(photos.length)], ["Oraș", f.city], [f.type === "fix" ? "Preț" : "Pornire licitație", eur(+f.price)], ["Vânzător", f.name], ["Telefon", f.phone + (wa ? ", și pe WhatsApp" : "")]].filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl><p>{f.text}</p></div>}
       {msg && <p className="err" role="alert">{msg}</p>}
       <div className="row between"><button type="button" className="btn line" disabled={!step} onClick={() => go(step - 1)}>Înapoi</button><button className="btn" disabled={busy}>{busy && step === 5 ? "Se trimite" : step === 5 ? "Trimite spre aprobare" : "Continuă"}</button></div>
+      {typed && <p className={saved ? "hint" : "err"}>{saved ? "Ciorna se salvează singură în acest browser, timp de 30 de zile." : "Ciorna nu poate fi salvată în acest browser. Nu închide pagina înainte să trimiți anunțul."}</p>}
     </form>
     <aside className="stack" style={{ gap: 28 }}><section className="preview" aria-label="Previzualizare"><div className="shot"><Photo id={photos[0]} alt="Coperta anunțului" /></div><div className="stack" style={{ gap: 6 }}><h3>{[f.make, f.model, f.trim].filter(Boolean).join(" ") || "Marca și modelul"}</h3><p className="soft num">{[f.year, f.km && km(+f.km), f.hp && `${f.hp} CP`, f.make && f.fuel.toLowerCase()].filter(Boolean).join(", ")}</p><p className="num" style={{ fontWeight: 560, fontSize: "1.12rem" }}>{f.price ? eur(+f.price) : "Prețul tău"}</p><p className="soft small">{f.city || "Orașul"}</p></div></section>
       <section><h3 style={{ marginBottom: 12 }}>Sfaturi pentru pasul acesta</h3><ul className="tips">{TIPS[step].map(([t, x]) => <li key={t}><strong>{t}</strong><p className="soft">{x}</p></li>)}</ul></section></aside></div></div>;

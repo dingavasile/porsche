@@ -6,6 +6,6 @@ export default function Photo({ id, alt, sizes = "100vw", eager }: { id?: string
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={photoUrl(id, 1200)} srcSet={local ? undefined : [480, 800, 1200, 1800, 2400].map((w) => `${photoUrl(id, w)} ${w}w`).join(", ")}
-      sizes={local ? undefined : sizes} alt={alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />
+      sizes={local ? undefined : sizes} alt={alt} loading={eager || id.startsWith("data:") ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} />
   );
 }

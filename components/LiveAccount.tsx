@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { Car, Status } from "@/lib/data";
+import { clearDraft } from "@/lib/draft";
 import { eur, km, plural, validCui } from "@/lib/format";
 import { changePassword, endRecovery, explain, type Profile, reload, removeListing, saveProfile, sb, setListing, useLive } from "@/lib/live";
 import { useStore } from "@/lib/store";
@@ -76,7 +77,7 @@ export default function LiveAccount() {
       {s === "anunturi" && <Listings mine={mine} />}
       {s === "profil" && <ProfileForm key={profile.id} profile={profile} email={email} />}
       {s === "securitate" && <Security email={email} listed={listed} />}</div></div>
-    <Ask open={out} title="Ieși din cont?" text="Rămâi conectat pe celelalte dispozitive." yes="Ieși din cont" onYes={() => void sb().auth.signOut({ scope: "local" })} onClose={() => setOut(false)} /></div>;
+    <Ask open={out} title="Ieși din cont?" text="Rămâi conectat pe celelalte dispozitive. Ciorna de anunț din acest browser se șterge." yes="Ieși din cont" onYes={() => { void clearDraft(profile.id); void sb().auth.signOut({ scope: "local" }); }} onClose={() => setOut(false)} /></div>;
 }
 
 function Overview({ profile, email, since, mine }: { profile: Profile; email: string; since: string; mine: Car[] }) {
