@@ -1,7 +1,7 @@
 "use client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
-import type { Car, SellerKind } from "./data";
+import type { Car, Extra, SellerKind } from "./data";
 
 /** Fără cele două variabile de mediu, site-ul rămâne prototipul demo. */
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL, KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -21,10 +21,10 @@ export function sb() {
   }
   return client;
 }
-const COLS = "id,seller_id,seller_name,seller_kind,make,model,trim,year,price,km,fuel,body,gearbox,hp,color,city,owners,vin,text,photos,status,reject_reason,created_at,published_at";
+const COLS = "id,seller_id,seller_name,seller_kind,make,model,trim,year,price,km,fuel,body,gearbox,hp,color,city,owners,vin,text,photos,first_reg,cc,drive,euro,vat,service,damage,itp,warranty,whatsapp,equipment,status,reject_reason,created_at,published_at";
 const photoLink = (path: string) => `${URL_}/storage/v1/object/public/fotografii/${path}`;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const toCar = (r: any): Car => ({ id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, sellerKind: r.seller_kind, make: r.make, model: r.model, trim: r.trim, year: r.year, price: r.price, km: r.km, fuel: r.fuel, body: r.body, gearbox: r.gearbox, hp: r.hp, color: r.color, city: r.city, owners: r.owners ?? undefined, vin: r.vin ?? undefined, text: r.text, phone: "", photos: r.photos.map(photoLink), status: r.status, rejectReason: r.reject_reason ?? undefined, createdAt: Date.parse(r.published_at ?? r.created_at) });
+const toCar = (r: any): Car => ({ id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, sellerKind: r.seller_kind, make: r.make, model: r.model, trim: r.trim, year: r.year, price: r.price, km: r.km, fuel: r.fuel, body: r.body, gearbox: r.gearbox, hp: r.hp, color: r.color, city: r.city, owners: r.owners ?? undefined, vin: r.vin ?? undefined, text: r.text, phone: "", photos: r.photos.map(photoLink), firstReg: r.first_reg ?? undefined, cc: r.cc ?? undefined, drive: r.drive ?? undefined, euro: r.euro ?? undefined, vat: r.vat, service: r.service ?? undefined, damage: r.damage ?? undefined, itp: r.itp ?? undefined, warranty: r.warranty ?? undefined, whatsapp: r.whatsapp, equipment: r.equipment, status: r.status, rejectReason: r.reject_reason ?? undefined, createdAt: Date.parse(r.published_at ?? r.created_at) });
 
 export async function reload() {
   const mine = ++run, s = sb();
@@ -50,14 +50,14 @@ const TEXTS: [RegExp, string][] = [
   [/rate limit|security purposes|too many/i, "Prea multe încercări. Așteaptă puțin și încearcă din nou."], [/password.*(least|short|weak|contain|pwned)|weak/i, "Alege o parolă mai puternică, de cel puțin 10 caractere."],
   [/current password|current_password/i, "Parola actuală nu este corectă."], [/aal2|insufficient/i, "Intră întâi în Administrare cu codul din telefon, apoi schimbă parola."],
   [/different from the old/i, "Alege o parolă diferită de cea veche."], [/not authorized|sending/i, "E-mailul de confirmare nu a putut fi trimis."], [/totp|mfa|factor/i, "Codul nu este corect. Folosește codul afișat acum în aplicație."],
-  [/limita_anunturi/, "Ai atins limita de 10 anunțuri active sau în așteptare."], [/fotografie_invalida|row-level|mime|size/i, "O fotografie nu a putut fi salvată. Scoate-o și încearcă din nou."],
+  [/limita_anunturi/, "Ai atins limita de 10 anunțuri active sau în așteptare."], [/dotare_invalida/, "O dotare are un text prea scurt sau prea lung."], [/fotografie_invalida|row-level|mime|size/i, "O fotografie nu a putut fi salvată. Scoate-o și încearcă din nou."],
   [/fara_cont|JWT|session/i, "Sesiunea a expirat. Intră din nou în cont."], [/fetch|network/i, "Nu există conexiune cu serverul. Încearcă din nou."],
 ];
 export const explain = (e: unknown) => { const m = String((e as { message?: string })?.message ?? e); return TEXTS.find(([r]) => r.test(m))?.[1] ?? "Ceva nu a mers. Încearcă din nou."; };
 /** Întoarce textul erorii sau "" dacă a reușit. */
 async function done(p: PromiseLike<{ error: unknown }>) { try { const { error } = await p; if (error) return explain(error); await reload(); return ""; } catch (e) { return explain(e); } }
 
-export type NewListing = Pick<Car, "make" | "model" | "trim" | "year" | "price" | "km" | "fuel" | "body" | "gearbox" | "hp" | "color" | "city" | "owners" | "vin" | "text" | "phone">;
+export type NewListing = Pick<Car, "make" | "model" | "trim" | "year" | "price" | "km" | "fuel" | "body" | "gearbox" | "hp" | "color" | "city" | "owners" | "vin" | "text" | "phone"> & Extra;
 export async function publish(car: NewListing, images: string[]): Promise<string> {
   const s = sb(), box = s.storage.from("fotografii"), uid = state.profile?.id, paths: string[] = [];
   if (!uid) return explain("session");
@@ -68,7 +68,8 @@ export async function publish(car: NewListing, images: string[]): Promise<string
       paths.push(path);
     }
     const { make, model, trim, year, price, km, fuel, body, gearbox, hp, color, city, owners, vin, text, phone } = car;
-    const { error } = await s.from("listings").insert({ make, model, trim, year, price, km, fuel, body, gearbox, hp, color, city, owners, vin: vin ?? null, text, phone, photos: paths }); if (error) throw error;
+    const extra = { first_reg: car.firstReg ?? null, cc: car.cc ?? null, drive: car.drive ?? null, euro: car.euro ?? null, vat: !!car.vat, service: car.service ?? null, damage: car.damage ?? null, itp: car.itp ?? null, warranty: car.warranty ?? null, whatsapp: !!car.whatsapp, equipment: car.equipment ?? [] };
+    const { error } = await s.from("listings").insert({ make, model, trim, year, price, km, fuel, body, gearbox, hp, color, city, owners, vin: vin ?? null, text, phone, photos: paths, ...extra }); if (error) throw error;
   } catch (e) { if (paths.length) await box.remove(paths).catch(() => {}); return explain(e); }
   await reload(); return "";
 }

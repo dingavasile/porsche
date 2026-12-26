@@ -83,8 +83,8 @@ function Overview({ profile, email, since, mine }: { profile: Profile; email: st
   const n = (x: Status) => mine.filter((c) => c.status === x).length, active = mine.filter((c) => c.status === "activ"), rejected = mine.filter((c) => c.status === "respins"), noVin = mine.filter((c) => !c.vin && c.status !== "vandut").length;
   const todo: [boolean, string, string, string, string][] = [
     [!!email, "Confirmă adresa de e-mail", email, "", ""],
-    [!!profile.phone, "Adaugă telefonul", "Se completează singur la următorul anunț.", at("profil"), "Adaugă"],
-    [mine.length > 0, "Publică primul anunț", "Cinci pași, apoi un administrator îl verifică.", "/vinde", "Începe"],
+    [!!profile.phone, "Adaugă telefonul", "Îl scrii o dată și apare gata completat în formular.", at("profil"), "Adaugă"],
+    [mine.length > 0, "Publică primul anunț", "Șase pași, apoi un administrator îl verifică.", "/vinde", "Începe"],
   ];
   return <><div className="head"><div><h1>{profile.name}</h1><p className="lead">{profile.kind === "juridic" ? `Firmă, CUI ${profile.cui ?? "necompletat"}` : "Persoană fizică"}{since && `, cont creat pe ${day(since)}`}</p></div><Link className="btn" href="/vinde">Adaugă anunț</Link></div>
     <dl className="stats num"><div><dt>Active</dt><dd>{n("activ")}</dd></div><div><dt>În așteptare</dt><dd>{n("in_asteptare")}</dd></div><div><dt>Vândute</dt><dd>{n("vandut")}</dd></div><div><dt>Valoarea mașinilor active</dt><dd>{eur(active.reduce((a, c) => a + c.price, 0))}</dd></div></dl>

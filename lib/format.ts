@@ -2,6 +2,12 @@ export const num = (n: number) => Math.round(n).toLocaleString("de-DE");
 export const eur = (n: number) => `${num(n)} €`;
 export const km = (n: number) => `${num(n)} km`;
 /** Acordul numeralului: 1 anunț, 5 anunțuri, 20 de anunțuri */
+/** TVA standard în România din august 2025. */
+export const VAT = 0.21;
+export const kw = (hp: number) => Math.round(hp * 0.73549875);
+export const showMonth = (m?: string) => (m ? `${m.slice(5)}.${m.slice(0, 4)}` : undefined);
+/** „3/2021” sau „03.2021” devine „2021-03”; undefined dacă nu e o lună. */
+export function readMonth(s: string) { const m = /^\s*(\d{1,2})\s*[./-]\s*(\d{4})\s*$/.exec(s); return m && +m[1] >= 1 && +m[1] <= 12 ? `${m[2]}-${m[1].padStart(2, "0")}` : undefined; }
 export const plural = (n: number, one: string, many: string) => {
   if (n === 1) return `1 ${one}`;
   const r = n % 100;

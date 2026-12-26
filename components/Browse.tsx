@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BODIES, type Car, FUELS } from "@/lib/data";
+import { BODIES, type Car, DRIVES, FUELS } from "@/lib/data";
 import { eur, km, plain, plural } from "@/lib/format";
 import { topBid, useStore } from "@/lib/store";
 import CarCard, { carName } from "./CarCard";
@@ -27,11 +27,11 @@ export default function Browse() {
   const n = (k: string) => (g(k) && Number.isFinite(+g(k)) ? +g(k) : null);
   const words = plain(g("q")).split(/\s+/).filter(Boolean);
   const list = live.filter((c) => {
-    const text = plain(`${carName(c)} ${c.color} ${c.city} ${c.year}`);
+    const text = plain(`${carName(c)} ${c.color} ${c.city} ${c.year} ${c.drive ?? ""} ${(c.equipment ?? []).join(" ")}`);
     const min = n("pretmin"), max = n("pretmax"), an = n("an"), k = n("km");
     return words.every((w) => text.includes(w)) && (!g("marca") || c.make === g("marca")) && (!g("model") || c.model === g("model")) &&
       (!g("caroserie") || c.body === g("caroserie")) && (!g("combustibil") || c.fuel === g("combustibil")) && (!g("oras") || c.city === g("oras")) &&
-      (!g("vanzator") || c.sellerKind === g("vanzator")) && (!g("tip") || (g("tip") === "licitatie") === !!c.auction) &&
+      (!g("tractiune") || c.drive === g("tractiune")) && (!g("vanzator") || c.sellerKind === g("vanzator")) && (!g("tip") || (g("tip") === "licitatie") === !!c.auction) &&
       (min === null || price(c) >= min) && (max === null || price(c) <= max) && (an === null || c.year >= an) && (k === null || c.km <= k);
   });
   const sort = g("sort");
@@ -48,13 +48,14 @@ export default function Browse() {
         <div>
           <button className="btn line wide only-m" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Ascunde filtrele" : `Filtre${active ? ` (${active})` : ""}`}</button>
           <form className={`filters ${open ? "open" : ""}`} style={{ marginTop: open ? 20 : 0 }} onSubmit={(e) => e.preventDefault()} aria-label="Filtre">
-            <label className="field">Caută<input type="search" value={q} placeholder="Model, culoare, oraș" onChange={(e) => typeQ(e.target.value)} /></label>
+            <label className="field">Caută<input type="search" value={q} placeholder="Model, dotare, oraș" onChange={(e) => typeQ(e.target.value)} /></label>
             {sel("marca", "Marcă", uniq((c) => c.make))}
             {g("marca") && sel("model", "Model", uniq((c) => c.model, live.filter((c) => c.make === g("marca"))))}
             <div className="two">{sel("pretmin", "Preț de la", prices, "Oricât")}{sel("pretmax", "Preț până la", prices, "Oricât")}</div>
             <div className="two">{sel("an", "An minim", ["2023", "2022", "2021", "2020", "2018", "2015", "2000"], "Oricare")}{sel("km", "Km maxim", ["10000", "25000", "50000", "100000"].map((x) => [x, km(+x)] as [string, string]), "Oricât")}</div>
             {sel("combustibil", "Combustibil", [...FUELS])}
             {sel("caroserie", "Caroserie", [...BODIES])}
+            {sel("tractiune", "Tracțiune", [...DRIVES])}
             {sel("oras", "Oraș", uniq((c) => c.city))}
             {sel("vanzator", "Vânzător", [["fizic", "Persoană fizică"], ["juridic", "Dealer"]], "Oricare")}
             {sel("tip", "Tip vânzare", [["fix", "Preț fix"], ["licitatie", "Licitație"]])}

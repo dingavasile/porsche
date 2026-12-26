@@ -49,7 +49,7 @@ export default function Home() {
       <section className="wrap section">
         <h2 style={{ marginBottom: 32 }}>Vinzi o mașină?</h2>
         <div className="split">
-          <div className="panel"><h3>Persoană fizică</h3><ul className="ticks"><li>Anunț complet, în cinci pași</li><li>Mesaje și programări într-un singur loc</li><li>Vânzare la preț fix sau prin licitație</li></ul><Link className="btn" href="/vinde">Adaugă mașina</Link></div>
+          <div className="panel"><h3>Persoană fizică</h3><ul className="ticks"><li>Anunț complet, în șase pași</li><li>Mesaje și programări într-un singur loc</li><li>Vânzare la preț fix sau prin licitație</li></ul><Link className="btn" href="/vinde">Adaugă mașina</Link></div>
           <div className="panel"><h3>Dealer sau companie</h3><ul className="ticks"><li>Condiții comerciale stabilite individual</li><li>Import de stoc din fișier CSV</li><li>Pagină proprie și insignă după verificarea CUI</li></ul><Link className="btn" href="/vinde?tip=juridic">Vinde ca firmă</Link></div>
         </div>
       </section>

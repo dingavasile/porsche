@@ -27,7 +27,7 @@ before(async () => {
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, unique (bucket_id, name));
     alter table storage.objects enable row level security; grant all on storage.objects to anon, authenticated;`);
-  await db.exec(readFileSync(new URL("../supabase/migrations/20261226000000_etapa1.sql", import.meta.url), "utf8"));
+  for (const m of ["20261226000000_etapa1", "20261226200000_anunt_complet"]) await db.exec(readFileSync(new URL(`../supabase/migrations/${m}.sql`, import.meta.url), "utf8"));
   await db.query("insert into auth.users values ($1,$4),($2,$5),($3,null)", [A, B, ADM, { name: "Ana", phone: "0712345678", is_admin: true }, { name: "Firma B", kind: "juridic", cui: "123" }]);
   await db.query("insert into admins values ($1)", [ADM]);
   for (const u of [A, B]) await as(u, "insert into storage.objects (bucket_id,name) values ('fotografii',$1)", [file(u)]);
@@ -87,6 +87,18 @@ test("fotografiile: doar în dosarul propriu, fără înlocuire după folosire",
   assert.equal((await db.query("select 1 from storage.objects where name=$1", [file(A)])).rows.length, 1);
   await up(A, file(A, 5)); await as(A, "delete from storage.objects where name=$1", [file(A, 5)]);
   assert.equal((await db.query("select 1 from storage.objects where name=$1", [file(A, 5)])).rows.length, 0);
+});
+test("datele complete: valori permise, TVA doar la firme, dotări curate", async () => {
+  const cols = ",first_reg,cc,drive,euro,vat,equipment", vals = ",'2021-03',2993,'Spate','Euro 6',true,array['Scaune încălzite','Head-up display','Scaune încălzite ']";
+  const read = async (id) => (await as(null, "select vat, equipment, first_reg from listings where id=$1", [id]))[0];
+  const a = await add(A, file(A), [cols, vals]), b = await add(B, file(B), [cols, vals]);
+  for (const id of [a, b]) await admin("select review_listing($1,true)", [id]);
+  assert.deepEqual(await read(a), { vat: false, equipment: ["Head-up display", "Scaune încălzite"], first_reg: "2021-03" });
+  assert.equal((await read(b)).vat, true);
+  await no(add(A, file(A), [",drive", ",'6x6'"])); await no(add(A, file(A), [",first_reg", ",'2021-13'"]));
+  await no(add(A, file(A), [",equipment", ",array[repeat('x',61)]"]), /dotare_invalida/);
+  await no(as(A, "update listings set equipment='{}'"));
+  await as(B, "delete from listings where id=$1", [b]);
 });
 test("ștergerea și limita de anunțuri", async () => {
   const id = await add(B); await as(A, "delete from listings where id=$1", [id]);

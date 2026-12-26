@@ -1,5 +1,11 @@
 export const FUELS = ["Benzină", "Diesel", "Hibrid", "Electric"] as const;
 export const BODIES = ["Coupe", "Cabrio", "Sedan", "Break", "SUV"] as const;
+export const DRIVES = ["Față", "Spate", "4x4"] as const;
+export const EUROS = ["Euro 6", "Euro 5", "Euro 4", "Euro 3", "Euro 2", "Euro 1", "Non-euro"] as const;
+export const SERVICE = ["Complet", "Parțial", "Lipsește"] as const;
+export const DAMAGE = ["Fără daune", "Daune reparate", "Avariată"] as const;
+/** Ce poate completa vânzătorul în plus. Lunile sunt „AAAA-LL”. */
+export type Extra = { firstReg?: string; cc?: number; drive?: string; euro?: string; vat?: boolean; service?: string; damage?: string; itp?: string; warranty?: string; whatsapp?: boolean; equipment?: string[] };
 export type Fuel = (typeof FUELS)[number];
 export type Body = (typeof BODIES)[number];
 export type Status = "activ" | "in_asteptare" | "respins" | "vandut";
@@ -13,7 +19,7 @@ export type Car = {
   photos: string[]; text: string; vin?: string; owners?: number; history?: HistoryItem[];
   promoted?: boolean; example?: boolean; status: Status; rejectReason?: string;
   auction?: { start: number; endsInHours: number }; createdAt: number;
-};
+} & Extra;
 export type Dealer = { id: string; name: string; city: string; since: number; about: string; photo: string; verified: boolean };
 export type Deal = { model: "abonament" | "comision" | "gratuit"; fee: number; commission: number; limit: number; promoted: number; note: string };
 
@@ -55,10 +61,29 @@ const seed: Seed[] = [
   { id: "porsche-taycan-4s", make: "Porsche", model: "Taycan", trim: "4S", year: 2021, price: 72900, km: 45200, fuel: "Electric", body: "Sedan", hp: 530, accel: 4.0, gearbox: "Automată", color: "Gri", city: "Timișoara", sellerId: "vest-performance", photos: ["1740098159737-73673d741ebb"], owners: 1, text: "Pompă de căldură și încărcător de bord de 22 kW.", status: "in_asteptare" },
 ];
 
+const A = ["ABS și control al stabilității", "Senzori de parcare", "Cameră pentru marșarier", "Scaune încălzite", "Climatizare automată", "Navigație", "Apple CarPlay și Android Auto", "Faruri LED"];
+const X: Record<string, Extra> = {
+  "porsche-911-gt3-rs-992": { firstReg: "2023-05", cc: 3996, drive: "Spate", euro: "Euro 6", vat: true, equipment: [...A, "Frâne ceramice", "Scaune sport", "Folie de protecție", "Lift pe puntea față"] },
+  "ferrari-roma-spider": { firstReg: "2024-04", cc: 3855, drive: "Spate", euro: "Euro 6", vat: true, warranty: "2027-04", equipment: [...A, "Scaune electrice cu memorie", "Tapițerie din piele", "Head-up display"] },
+  "mercedes-amg-gt-r": { firstReg: "2019-03", cc: 3982, drive: "Spate", euro: "Euro 6", equipment: [...A, "Scaune sport", "Evacuare sport"] },
+  "porsche-taycan-turbo": { firstReg: "2022-02", drive: "4x4", vat: true, equipment: [...A, "Suspensie pneumatică", "Plafon panoramic", "Scaune electrice cu memorie", "Pompă de căldură"] },
+  "audi-rs6-avant": { firstReg: "2021-03", cc: 3996, drive: "4x4", euro: "Euro 6", vat: true, equipment: [...A, "Frâne ceramice", "Scaune cu masaj", "Cârlig de remorcare", "Faruri matrix"] },
+  "bmw-m4-competition": { firstReg: "2022-04", cc: 2993, drive: "Spate", euro: "Euro 6", equipment: [...A, "Scaune sport", "Pachet carbon", "Evacuare sport", "Head-up display"] },
+  "mercedes-g63": { firstReg: "2022-01", cc: 3982, drive: "4x4", euro: "Euro 6", vat: true, equipment: [...A, "Tapițerie din piele", "Scaune ventilate", "Sunet premium"] },
+  "bentley-continental-gt": { firstReg: "2020-05", cc: 3996, drive: "4x4", euro: "Euro 6", equipment: [...A, "Tapițerie din piele", "Scaune cu masaj", "Sunet premium"] },
+  "lamborghini-urus": { firstReg: "2021-02", cc: 3996, drive: "4x4", euro: "Euro 6", whatsapp: true, equipment: [...A, "Suspensie pneumatică", "Scaune sport"] },
+  "range-rover-l460": { firstReg: "2023-02", cc: 2996, drive: "4x4", euro: "Euro 6", warranty: "2027-02", equipment: [...A, "Suspensie pneumatică", "Scaune cu masaj", "Plafon panoramic"] },
+  "aston-martin-dbs": { firstReg: "2019-05", cc: 5204, drive: "Spate", euro: "Euro 6", equipment: [...A, "Frâne ceramice", "Tapițerie din piele", "Pachet carbon"] },
+  "porsche-911-gt2-rs": { firstReg: "2018-02", cc: 3800, drive: "Spate", euro: "Euro 6", equipment: [...A, "Frâne ceramice", "Scaune sport", "Lift pe puntea față"] },
+  "porsche-911-clasic": { firstReg: "1978-06", cc: 2994, drive: "Spate", euro: "Non-euro", equipment: ["Tapițerie din piele", "Jante din aliaj"] },
+  "audi-rs7-sportback": { firstReg: "2020-03", cc: 3996, drive: "4x4", euro: "Euro 6", equipment: [...A, "Faruri matrix", "Sunet premium", "Suspensie pneumatică"] },
+  "bmw-m3-competition": { firstReg: "2021-05", cc: 2993, drive: "Spate", euro: "Euro 6", equipment: [...A, "Scaune sport", "Set suplimentar de roți"] },
+};
 const T0 = Date.UTC(2026, 11, 1);
 export const SEED_CARS: Car[] = seed.map((c, i) => {
   const d = DEALERS.find((x) => x.id === c.sellerId);
-  return { status: "activ", ...c, sellerName: d?.name ?? c.sellerName ?? "Proprietar", sellerKind: d ? "juridic" : "fizic", phone: PHONE, createdAt: T0 - i * 864e5 };
+  const x = X[c.id], declared: Extra = x ? { service: "Complet", damage: "Fără daune", itp: "2027-06", ...x } : {};
+  return { status: "activ", ...declared, ...c, sellerName: d?.name ?? c.sellerName ?? "Proprietar", sellerKind: d ? "juridic" : "fizic", phone: PHONE, createdAt: T0 - i * 864e5 };
 });
 
 export const PHOTO_CREDITS: [string, string][] = [
