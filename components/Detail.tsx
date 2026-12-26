@@ -1,0 +1,106 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import type { Car } from "@/lib/data";
+import { eur, km, num } from "@/lib/format";
+import { actions, BID_STEP, currentSeller, topBid, useStore } from "@/lib/store";
+import CarCard, { carName, FavButton } from "./CarCard";
+import Countdown, { useLeft } from "./Countdown";
+import Finance from "./Finance";
+import Photo from "./Photo";
+
+export default function Detail({ id }: { id: string }) {
+  const { allCars, live, role, ready, dealers } = useStore();
+  const [shot, setShot] = useState(0);
+  const car = allCars.find((c) => c.id === id);
+  if (!car && !ready) return <div className="wrap page"><p role="status">Se încarcă anunțul.</p></div>;
+  const mine = car && currentSeller(role)?.id === car.sellerId;
+  if (!car || (car.status !== "activ" && car.status !== "vandut" && !mine && role !== "admin"))
+    return <div className="wrap page"><div className="empty"><h1>Anunțul nu este disponibil</h1><p className="lead">A fost retras sau așteaptă aprobarea unui administrator.</p><Link className="btn" href="/masini">Vezi mașinile disponibile</Link></div></div>;
+  const name = carName(car), dealer = dealers.find((d) => d.id === car.sellerId);
+  const near = live.filter((c) => c.id !== id).sort((a, b) => Number(b.body === car.body) - Number(a.body === car.body) || Math.abs(a.price - car.price) - Math.abs(b.price - car.price)).slice(0, 3);
+  const specs: [string, string | undefined][] = [["An fabricație", String(car.year)], ["Kilometri", km(car.km)], ["Combustibil", car.fuel], ["Cutie de viteze", car.gearbox], ["Caroserie", car.body], ["Culoare", car.color], ["Proprietari", car.owners ? String(car.owners) : undefined], ["Serie VIN", car.vin]];
+  return (
+    <>
+      <div className="gallery"><Photo id={car.photos[shot] ?? car.photos[0]} alt={`${name}, fotografia ${shot + 1}`} eager />
+        {car.photos.length > 1 && <div className="thumbs">{car.photos.map((p, i) => <button key={i} aria-pressed={i === shot} aria-label={`Fotografia ${i + 1}`} onClick={() => setShot(i)}><Photo id={p} alt="" sizes="92px" /></button>)}</div>}
+      </div>
+      <div className="wrap detail">
+        <div>
+          <header><h1>{name}</h1><p className="lead">{car.year}, {car.city}</p></header>
+          <section aria-label="Pe scurt"><dl className="big num"><div><dt>Putere</dt><dd>{car.hp} CP</dd></div>{car.accel && <div><dt>0-100 km/h</dt><dd>{car.accel.toFixed(1).replace(".", ",")} s</dd></div>}<div><dt>Rulaj</dt><dd>{num(car.km)} km</dd></div></dl></section>
+          <section><h2>Despre mașină</h2><p style={{ maxWidth: "65ch", fontSize: "1.1rem", whiteSpace: "pre-line" }}>{car.text || "Vânzătorul nu a adăugat o descriere."}</p>
+            <dl className="specs">{specs.map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl></section>
+          <section><div className="row between"><h2>Istoric</h2>{car.history && <span className="tag">Date demo</span>}</div>
+            {car.history ? <ol className="time">{car.history.map((x, i) => <li key={i}><strong className="num">{x.year}</strong><span>{x.text}</span><span className="num soft">{km(x.km)}</span></li>)}</ol>
+              : <p className="soft">Istoricul nu a fost încă adăugat. Cere-i vânzătorului facturile de service.</p>}</section>
+          {!car.auction && <section><h2>Calculează rata</h2><Finance key={car.price} price={car.price} /></section>}
+          <section><h2>Vânzător</h2><div className="row between"><div><p style={{ fontSize: "1.2rem", fontWeight: 540 }}>{car.sellerName}</p><p className="soft">{dealer ? `Dealer din ${dealer.city}, din ${dealer.since}` : car.sellerKind === "juridic" ? "Persoană juridică" : "Persoană fizică"}</p></div>
+            <div className="row">{dealer && <><span className={`tag ${dealer.verified ? "ok" : "wait"}`}>{dealer.verified ? "Verificat" : "În verificare"}</span><Link className="link" href={`/dealeri/${dealer.id}`}>Vezi stocul</Link></>}</div></div></section>
+        </div>
+        <aside className="buy">
+          <div className="row between" style={{ flexWrap: "nowrap", alignItems: "start" }}>
+            {car.auction ? <AuctionHead car={car} /> : <div><p className="soft small">{car.status === "vandut" ? "Vândută" : "Preț"}</p><p className="amount num">{eur(car.price)}</p></div>}
+            <FavButton id={car.id} name={name} />
+          </div>
+          {car.status === "in_asteptare" && <p className="note wait">Previzualizare. Anunțul așteaptă aprobarea.</p>}
+          {car.status === "respins" && <p className="note wait">Anunț respins: {car.rejectReason}</p>}
+          {car.status === "vandut" ? <p className="note">Mașina a fost vândută.</p> : mine ? <><p className="note">Acesta este anunțul tău.</p><Link className="btn line" href="/cont">Administrează anunțul</Link></>
+            : car.status === "activ" && <>{car.auction && <BidForm car={car} />}<Contact car={car} /></>}
+        </aside>
+      </div>
+      <section className="wrap section"><h2 style={{ marginBottom: 32 }}>Mașini apropiate</h2><div className="grid">{near.map((c) => <CarCard key={c.id} car={c} />)}</div></section>
+    </>
+  );
+}
+function AuctionHead({ car }: { car: Car }) {
+  const { bids } = useStore(); const b = bids[car.id] ?? [];
+  return <div><p className="soft small">{b.length ? "Oferta ta, cea mai mare" : "Preț de pornire"}</p><p className="amount num">{eur(topBid(car, bids))}</p><p className="num" style={{ marginTop: 8 }}><Countdown car={car} /></p></div>;
+}
+function BidForm({ car }: { car: Car }) {
+  const { bids } = useStore(); const left = useLeft(car);
+  const min = topBid(car, bids) + BID_STEP;
+  const [v, setV] = useState(""), [err, setErr] = useState("");
+  if (left === 0) return <p className="note">Licitația s-a încheiat. Poți contacta vânzătorul.</p>;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault(); const n = v ? +v : min;
+    if (!Number.isInteger(n) || n < min) return setErr(`Oferta minimă este ${eur(min)}.`);
+    if (n > car.price * 2) return setErr("Suma pare greșită. Verifică numărul de zerouri.");
+    if (!confirm(`Trimiți oferta demo de ${eur(n)}?`)) return;
+    setErr(actions.bid(car.id, n) ? "" : "Oferta nu a putut fi salvată în browser."); setV("");
+  };
+  return <form className="stack" onSubmit={submit} noValidate><label className="field">Oferta ta, în euro<input inputMode="numeric" value={v} placeholder={String(min)} aria-invalid={!!err} aria-describedby="bid-e" onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} /><span id="bid-e" className={err ? "err" : "hint"} role={err ? "alert" : undefined}>{err || `Minimum ${eur(min)}. Ofertele sunt demonstrative.`}</span></label><button className="btn">Licitează</button></form>;
+}
+function Contact({ car }: { car: Car }) {
+  const [mode, setMode] = useState<"" | "mesaj" | "vizionare">(""), [tel, setTel] = useState(false), [done, setDone] = useState(""), [err, setErr] = useState("");
+  const today = new Date().toLocaleDateString("sv-SE");
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); const f = new FormData(e.currentTarget), s = (k: string) => String(f.get(k) ?? "").trim();
+    if (s("name").length < 2) return setErr("Scrie numele tău.");
+    if (!/^(\+?40|0)\d{9}$/.test(s("phone").replace(/[\s.-]/g, ""))) return setErr("Scrie un număr de telefon românesc, de exemplu 07xx xxx xxx.");
+    if (mode === "vizionare" && (!s("date") || s("date") < today)) return setErr("Alege o zi de azi înainte.");
+    if (!mode) return;
+    if (!actions.addLead({ carId: car.id, kind: mode, name: s("name"), phone: s("phone"), text: s("text"), date: s("date") || undefined })) return setErr("Mesajul nu a putut fi salvat în browser.");
+    setErr(""); setDone(mode === "mesaj" ? "Mesaj salvat în demo. Apare în contul vânzătorului." : "Cerere de vizionare salvată în demo. Apare în contul vânzătorului."); setMode("");
+  };
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      {done && <p className="note ok" role="status">{done}</p>}
+      {mode ? (
+        <form className="stack" onSubmit={submit} noValidate>
+          <h3>{mode === "mesaj" ? "Trimite un mesaj" : "Programează o vizionare"}</h3>
+          <label className="field">Nume<input name="name" autoComplete="name" autoFocus /></label>
+          <label className="field">Telefon<input name="phone" type="tel" autoComplete="tel" /></label>
+          {mode === "vizionare" && <label className="field">Ziua preferată<input name="date" type="date" min={today} /></label>}
+          <label className="field">Mesaj<textarea name="text" defaultValue={mode === "mesaj" ? `Bună ziua, mai este disponibilă mașina ${carName(car)}?` : ""} /></label>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn">{mode === "mesaj" ? "Trimite mesajul" : "Cere vizionarea"}</button><button type="button" className="link" onClick={() => { setMode(""); setErr(""); }}>Renunță</button>
+        </form>
+      ) : <>
+        <button className={`btn ${car.auction ? "line" : ""}`} onClick={() => { setMode("vizionare"); setDone(""); }}>Programează o vizionare</button>
+        <button className="btn line" onClick={() => { setMode("mesaj"); setDone(""); }}>Trimite mesaj</button>
+        {tel ? <a className="btn line num" href={`tel:${car.phone.replace(/\s/g, "")}`}>{car.phone}</a> : <button className="btn line" onClick={() => setTel(true)}>Arată telefonul</button>}
+      </>}
+    </div>
+  );
+}

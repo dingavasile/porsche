@@ -1,0 +1,23 @@
+"use client";
+import Link from "next/link";
+import { SITE } from "@/lib/site";
+import { actions } from "@/lib/store";
+const COLS: [string, [string, string][]][] = [
+  ["Cumpără", [["/masini", "Toate mașinile"], ["/licitatii", "Licitații"], ["/dealeri", "Dealeri"], ["/favorite", "Favorite și comparație"]]],
+  ["Vinde", [["/vinde", "Adaugă anunț"], ["/cont", "Contul meu"], ["/admin", "Administrare"]]],
+  ["Instrumente", [["/finantare", "Calculator de rate"], ["/verificare-vin", "Verificare VIN"], ["/credite-foto", "Credite foto"]]],
+];
+export default function Footer() {
+  return (
+    <footer className="foot"><div className="wrap">
+      <div className="cols">
+        <div className="stack"><span className="logo">{SITE.name}</span><p className="soft" style={{ maxWidth: "38ch" }}>{SITE.description}</p></div>
+        {COLS.map(([t, l]) => <div key={t}><h2 style={{ fontSize: "1rem", letterSpacing: 0, marginBottom: 8 }}>{t}</h2><ul>{l.map(([h, x]) => <li key={h}><Link href={h}>{x}</Link></li>)}</ul></div>)}
+      </div>
+      <div className="end row between soft small">
+        <p>Prototip cu anunțuri, dealeri și date demo. Fără legătură cu mărcile auto menționate.</p>
+        <button className="link" onClick={() => { if (confirm("Ștergi tot ce ai adăugat în demo (anunțuri, oferte, mesaje)?")) actions.reset(); }}>Resetează demo</button>
+      </div>
+    </div></footer>
+  );
+}
