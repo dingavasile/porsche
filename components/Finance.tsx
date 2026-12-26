@@ -1,16 +1,17 @@
 "use client";
 import { useState } from "react";
 import { eur, monthly } from "@/lib/format";
-export default function Finance({ price, editable }: { price: number; editable?: boolean }) {
-  const [p, setP] = useState(price), [down, setDown] = useState(25), [res, setRes] = useState(20), [months, setMonths] = useState(48), [rate, setRate] = useState(8.5);
-  const base = editable ? p : price;
+type R = { label: string; val: string; v: number; f: (n: number) => void; min: number; max: number; step: number };
+export const Range = ({ label, val, v, f, min, max, step }: R) =>
+  <label className="range"><span className="num">{label}<strong>{val}</strong></span><input type="range" min={min} max={max} step={step} value={v} aria-valuetext={val} onChange={(e) => f(+e.target.value)} /></label>;
+export default function Finance({ price }: { price: number }) {
+  const [down, setDown] = useState(25), [res, setRes] = useState(20), [months, setMonths] = useState(48), [rate, setRate] = useState(8.5);
+  const base = price;
   const m = monthly(base, down, res, months, rate);
-  const R = (label: string, val: string, v: number, f: (n: number) => void, min: number, max: number, step: number) =>
-    <label className="range"><span className="num">{label}<strong>{val}</strong></span><input type="range" min={min} max={max} step={step} value={v} aria-valuetext={val} onChange={(e) => f(+e.target.value)} /></label>;
+  const R = (label: string, val: string, v: number, f: (n: number) => void, min: number, max: number, step: number) => <Range {...{ label, val, v, f, min, max, step }} />;
   return (
     <div className="calc">
       <div className="stack">
-        {editable && R("Prețul mașinii", eur(p), p, setP, 10000, 400000, 1000)}
         {R("Avans", `${down}% (${eur(base * down / 100)})`, down, setDown, 0, 60, 5)}
         {R("Valoare reziduală", `${res}% (${eur(base * res / 100)})`, res, setRes, 0, 40, 5)}
         {R("Perioadă", `${months} de luni`, months, setMonths, 24, 72, 12)}

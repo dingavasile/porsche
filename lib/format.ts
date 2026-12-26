@@ -26,6 +26,13 @@ const WMI: Record<string, string> = {
 };
 export const cleanVin = (v: string) => v.toUpperCase().replace(/[\s-]/g, "");
 export const validVin = (v: string) => /^[A-HJ-NPR-Z0-9]{17}$/.test(v);
+const REGION: [RegExp, string][] = [[/^W/, "Germania"], [/^S[A-M]/, "Marea Britanie"], [/^Z[A-U]/, "Italia"], [/^V[F-R]/, "Franța"], [/^V[S-W]/, "Spania"], [/^U[U-Z]/, "România"], [/^T[J-P]/, "Cehia"], [/^T[R-V]/, "Ungaria"], [/^(Y[S-W]|7S)/, "Suedia"], [/^J/, "Japonia"], [/^K[L-R]/, "Coreea de Sud"], [/^[145]/, "Statele Unite"], [/^2/, "Canada"], [/^3/, "Mexic"], [/^L/, "China"], [/^[S-Z]/, "Europa"]];
+/** Ce se poate citi direct din serie. Anul din poziția 10 e obligatoriu doar în America de Nord. */
+export function vinDetails(v: string) {
+  const codes = "ABCDEFGHJKLMNPRSTVWXY123456789", i = codes.indexOf(v[9]), max = new Date().getFullYear() + 1;
+  const years = i < 0 ? [] : [1980 + i, 2010 + i].filter((y) => y <= max);
+  return { make: vinMake(v), region: REGION.find(([r]) => r.test(v))?.[1], year: years.length ? years.join(" sau ") : undefined };
+}
 export const vinMake = (v: string) => WMI[v.slice(0, 3)];
 
 export function monthly(price: number, downPct: number, residualPct: number, months: number, rate: number) {

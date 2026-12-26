@@ -11,6 +11,7 @@ import Countdown, { useLeft } from "./Countdown";
 import { LoadError } from "./LiveAccount";
 import Finance from "./Finance";
 import Photo from "./Photo";
+import Select from "./Select";
 
 export default function Detail({ id }: { id: string }) {
   const { allCars, live, role, me, ready, dealers } = useStore(), { error } = useLive();
@@ -83,11 +84,12 @@ function BidForm({ car }: { car: Car }) {
 function Contact({ car }: { car: Car }) {
   const [mode, setMode] = useState<"" | "mesaj" | "vizionare">(""), [tel, setTel] = useState(false), [done, setDone] = useState(""), [err, setErr] = useState("");
   const today = new Date().toLocaleDateString("sv-SE");
+  const days = Array.from({ length: 21 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return [d.toLocaleDateString("sv-SE"), i === 0 ? "Azi" : i === 1 ? "Mâine" : d.toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "long" })] as [string, string]; });
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget), s = (k: string) => String(f.get(k) ?? "").trim();
     if (s("name").length < 2) return setErr("Scrie numele tău.");
     if (!/^(\+40|0040|0)\d{9}$/.test(s("phone").replace(/[\s.-]/g, ""))) return setErr("Scrie un număr de telefon românesc, de exemplu 07xx xxx xxx.");
-    if (mode === "vizionare" && (!s("date") || s("date") < today)) return setErr("Alege o zi de azi înainte.");
+    if (mode === "vizionare" && (!s("date") || s("date") < today)) return setErr("Alege ziua vizionării.");
     if (!mode) return;
     if (!actions.addLead({ carId: car.id, kind: mode, name: s("name"), phone: s("phone"), text: s("text"), date: s("date") || undefined })) return setErr("Mesajul nu a putut fi salvat în browser.");
     setErr(""); setDone(mode === "mesaj" ? "Mesaj salvat în demo. Apare în contul vânzătorului." : "Cerere de vizionare salvată în demo. Apare în contul vânzătorului."); setMode("");
@@ -100,7 +102,7 @@ function Contact({ car }: { car: Car }) {
           <h3>{mode === "mesaj" ? "Trimite un mesaj" : "Programează o vizionare"}</h3>
           <label className="field">Nume<input name="name" autoComplete="name" autoFocus /></label>
           <label className="field">Telefon<input name="phone" type="tel" autoComplete="tel" /></label>
-          {mode === "vizionare" && <label className="field">Ziua preferată<input name="date" type="date" min={today} /></label>}
+          {mode === "vizionare" && <Select name="date" label="Ziua preferată" options={[["", "Alege ziua"], ...days]} />}
           <label className="field">Mesaj<textarea name="text" defaultValue={mode === "mesaj" ? `Bună ziua, mai este disponibilă mașina ${carName(car)}?` : ""} /></label>
           {err && <p className="err" role="alert">{err}</p>}
           <button className="btn">{mode === "mesaj" ? "Trimite mesajul" : "Cere vizionarea"}</button><button type="button" className="link" onClick={() => { setMode(""); setErr(""); }}>Renunță</button>

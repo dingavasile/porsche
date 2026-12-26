@@ -7,8 +7,8 @@ import type { Car, SellerKind } from "./data";
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL, KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const LIVE = !!(URL_ && KEY);
 export type Profile = { id: string; kind: SellerKind; name: string; phone: string; cui: string | null };
-export type LiveState = { ready: boolean; error: boolean; email: string; profile: Profile | null; listed: boolean; admin: boolean; recovery: boolean; cars: Car[] };
-const initial: LiveState = { ready: false, error: false, email: "", profile: null, listed: false, admin: false, recovery: false, cars: [] };
+export type LiveState = { ready: boolean; error: boolean; email: string; since: string; profile: Profile | null; listed: boolean; admin: boolean; recovery: boolean; cars: Car[] };
+const initial: LiveState = { ready: false, error: false, email: "", since: "", profile: null, listed: false, admin: false, recovery: false, cars: [] };
 let state = initial, client: SupabaseClient | null = null, run = 0;
 const subs = new Set<() => void>();
 const put = (p: Partial<LiveState>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
@@ -37,7 +37,7 @@ export async function reload() {
     if (mine !== run) return;
     if (list.error || prof?.error || listed?.error) throw list.error ?? prof?.error ?? listed?.error;
     const isListed = listed?.data === true;
-    put({ ready: true, error: false, email: session?.user.email ?? "", profile: prof?.data ?? null, listed: isListed, admin: isListed && level?.data?.currentLevel === "aal2", cars: list.data!.map(toCar) });
+    put({ ready: true, error: false, email: session?.user.email ?? "", since: session?.user.created_at ?? "", profile: prof?.data ?? null, listed: isListed, admin: isListed && level?.data?.currentLevel === "aal2", cars: list.data!.map(toCar) });
   } catch { if (mine === run) put({ ready: true, error: true }); }
 }
 let started = false;
@@ -48,6 +48,7 @@ export const endRecovery = () => put({ recovery: false });
 const TEXTS: [RegExp, string][] = [
   [/invalid login/i, "E-mailul sau parola nu sunt corecte."], [/not confirmed/i, "Confirmă întâi adresa din e-mailul primit."],
   [/rate limit|security purposes|too many/i, "Prea multe încercări. Așteaptă puțin și încearcă din nou."], [/password.*(least|short|weak|contain|pwned)|weak/i, "Alege o parolă mai puternică, de cel puțin 10 caractere."],
+  [/current password|current_password/i, "Parola actuală nu este corectă."], [/aal2|insufficient/i, "Intră întâi în Administrare cu codul din telefon, apoi schimbă parola."],
   [/different from the old/i, "Alege o parolă diferită de cea veche."], [/not authorized|sending/i, "E-mailul de confirmare nu a putut fi trimis."], [/totp|mfa|factor/i, "Codul nu este corect. Folosește codul afișat acum în aplicație."],
   [/limita_anunturi/, "Ai atins limita de 10 anunțuri active sau în așteptare."], [/fotografie_invalida|row-level|mime|size/i, "O fotografie nu a putut fi salvată. Scoate-o și încearcă din nou."],
   [/fara_cont|JWT|session/i, "Sesiunea a expirat. Intră din nou în cont."], [/fetch|network/i, "Nu există conexiune cu serverul. Încearcă din nou."],
@@ -70,6 +71,10 @@ export async function publish(car: NewListing, images: string[]): Promise<string
     const { error } = await s.from("listings").insert({ make, model, trim, year, price, km, fuel, body, gearbox, hp, color, city, owners, vin: vin ?? null, text, phone, photos: paths }); if (error) throw error;
   } catch (e) { if (paths.length) await box.remove(paths).catch(() => {}); return explain(e); }
   await reload(); return "";
+}
+export const saveProfile = (p: Pick<Profile, "name" | "phone">) => done(sb().from("profiles").update(p).eq("id", state.profile?.id ?? ""));
+export async function changePassword(current: string, password: string) {
+  try { const { error } = await sb().auth.updateUser({ password, current_password: current }); return error ? explain(error) : ""; } catch (e) { return explain(e); }
 }
 export const setListing = (listing: string, next: "activ" | "vandut" | "in_asteptare") => done(sb().rpc("set_listing_state", { listing, state: next }));
 export const review = (listing: string, approve: boolean, reason?: string) => done(sb().rpc("review_listing", { listing, approve, reason: reason ?? null }));

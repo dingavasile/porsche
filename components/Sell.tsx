@@ -12,6 +12,13 @@ import { Login } from "./LiveAccount";
 import Photo from "./Photo";
 
 const STEPS = ["Mașina", "Detalii", "Fotografii", "Preț și contact", "Verificare"];
+const TIPS: [string, string][][] = [
+  [["Copiază datele din talon", "Marca, versiunea și anul trebuie să fie exact ca în acte."], ["Scrie rulajul de pe bord", "Cumpărătorul îl compară cu istoricul de la inspecții."], ["Adaugă seria VIN", "Este opțională, dar scurtează discuțiile de la început."]],
+  [["Spune și defectele", "O zgârietură menționată în anunț nu mai e motiv de negociere la vizionare."], ["Menționează întreținerea", "Ultima revizie, distribuția, anvelopele și facturile pe care le ai."], ["Evită majusculele", "Un text scris normal se citește mai ușor."]],
+  [["Fotografiază ziua", "Lumina naturală, fără soare puternic, arată culoarea reală."], ["Arată toată mașina", "Față, spate, ambele laturi, interior, bord cu kilometri și jante."], ["Acoperă datele personale", "Ai grijă să nu apară acte, adrese sau alte persoane."]],
+  [["Compară cu piața", "Uită-te la mașini cu an și rulaj apropiate înainte să alegi prețul."], ["Lasă loc de negociere", "Dar pornește de la o sumă pe care o poți justifica."], ["Verifică telefonul", "Aici te sună cumpărătorii."]],
+  [["Mai citește o dată", "După trimitere, anunțul nu se poate edita."], ["Urmează aprobarea", "Un administrator verifică anunțul. Dacă îl respinge, vezi motivul în cont."], ["Pregătește actele", "Talon, carte de identitate a mașinii, ITP și facturile de service."]],
+];
 const blank = { make: "", model: "", trim: "", year: "", km: "", fuel: "Benzină", body: "Coupe", gearbox: "Automată", hp: "", color: "", city: "", vin: "", owners: "1", text: "", kind: "fizic", name: "", cui: "", phone: "", type: "fix", price: "", days: "3" };
 type F = typeof blank;
 
@@ -68,10 +75,10 @@ export default function Sell() {
   if (LIVE && !ready) return <div className="wrap page"><p role="status">Se încarcă.</p></div>;
   if (LIVE && !me) return <div className="wrap page">{email ? <p role="alert">Contul nu a putut fi încărcat. Reîncarcă pagina.</p> : <><p className="note" style={{ marginBottom: 32 }}>Ca să adaugi un anunț ai nevoie de un cont.</p><Login /></>}</div>;
   if (done) return <div className="wrap page"><div className="empty"><h1>Anunțul a fost trimis</h1><p className="lead">Apare pe site după ce îl aprobă un administrator. În demo, îl poți aproba chiar tu din rolul Administrator.</p><div className="row"><Link className="btn" href="/cont">Vezi contul</Link><button className="btn line" onClick={() => { setF(blank); setPhotos([]); setStep(0); setDone(false); }}>Adaugă altă mașină</button></div></div></div>;
-  return <div className="wrap page"><div className="narrow">
-    <h1 style={{ marginBottom: 32 }}>Vinde mașina</h1>
+  return <div className="wrap page">
+    <div className="head"><div><h1>Vinde mașina</h1><p className="lead">Cinci pași scurți. Anunțul apare pe site după ce îl aprobă un administrator.</p></div></div>
     <ol className="steps">{STEPS.map((s, i) => <li key={s} className={i <= step ? "on" : ""} aria-current={i === step ? "step" : undefined}>{s}</li>)}</ol>
-    <form ref={form} onSubmit={next} noValidate className="stack" style={{ gap: 28 }}>
+    <div className="sell"><form ref={form} onSubmit={next} noValidate className="stack" style={{ gap: 28 }}>
       <h2 ref={title} tabIndex={-1} style={{ outline: "none" }}>{STEPS[step]}</h2>
       {step === 0 && <div className="form">{inp("make", "Marcă")}{inp("model", "Model")}{inp("trim", "Versiune", { hint: "Opțional" })}{inp("year", "An fabricație", { numeric: true })}{inp("km", "Kilometri", { numeric: true })}{inp("vin", "Serie VIN", { hint: "Opțional. Apare public în anunț." })}{pick("fuel", "Combustibil", FUELS)}{pick("body", "Caroserie", BODIES)}</div>}
       {step === 1 && <div className="form">{inp("hp", "Putere, în CP", { numeric: true })}{inp("color", "Culoare")}{inp("city", "Oraș")}{inp("owners", "Număr de proprietari", { numeric: true })}{pick("gearbox", "Cutie de viteze", ["Automată", "Manuală"])}<label className="field full">Descriere<textarea value={f.text} aria-invalid={!!err.text} aria-describedby="text-e" onChange={(e) => setF({ ...f, text: e.target.value })} /><span id="text-e" className={err.text ? "err" : "hint"}>{err.text ?? "Întreținere, dotări, defecte cunoscute."}</span></label></div>}
@@ -81,5 +88,7 @@ export default function Sell() {
       {step === 4 && <div className="stack">{photos[0] && <div className="shot" style={{ maxWidth: 520 }}><Photo id={photos[0]} alt="Coperta anunțului" /></div>}<h3>{[f.make, f.model, f.trim].filter(Boolean).join(" ")}</h3><dl className="specs">{[["An", f.year], ["Kilometri", km(+f.km)], ["Putere", `${f.hp} CP`], ["Combustibil", f.fuel], ["Cutie", f.gearbox], ["Oraș", f.city], [f.type === "fix" ? "Preț" : "Pornire licitație", eur(+f.price)], ["Vânzător", f.name], ["Telefon", f.phone]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl><p>{f.text}</p></div>}
       {msg && <p className="err" role="alert">{msg}</p>}
       <div className="row between"><button type="button" className="btn line" disabled={!step} onClick={() => go(step - 1)}>Înapoi</button><button className="btn" disabled={busy}>{busy && step === 4 ? "Se trimite" : step === 4 ? "Trimite spre aprobare" : "Continuă"}</button></div>
-    </form></div></div>;
+    </form>
+    <aside className="stack" style={{ gap: 28 }}><section className="preview" aria-label="Previzualizare"><div className="shot"><Photo id={photos[0]} alt="Coperta anunțului" /></div><div className="stack" style={{ gap: 6 }}><h3>{[f.make, f.model, f.trim].filter(Boolean).join(" ") || "Marca și modelul"}</h3><p className="soft num">{[f.year, f.km && km(+f.km), f.hp && `${f.hp} CP`, f.make && f.fuel.toLowerCase()].filter(Boolean).join(", ")}</p><p className="num" style={{ fontWeight: 560, fontSize: "1.12rem" }}>{f.price ? eur(+f.price) : "Prețul tău"}</p><p className="soft small">{f.city || "Orașul"}</p></div></section>
+      <section><h3 style={{ marginBottom: 12 }}>Sfaturi pentru pasul acesta</h3><ul className="tips">{TIPS[step].map(([t, x]) => <li key={t}><strong>{t}</strong><p className="soft">{x}</p></li>)}</ul></section></aside></div></div>;
 }
