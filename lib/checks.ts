@@ -15,4 +15,3 @@ export function checks(car: Pick<Car, "make" | "year" | "vin" | "firstReg" | "km
   if (car.firstReg) { const gap = +car.firstReg.slice(0, 4) - car.year; out.push(gap >= -1 && gap <= 2 ? { state: "ok", title: "Data înmatriculării se potrivește cu anul", text: `An de fabricație ${car.year}, prima înmatriculare în ${car.firstReg.slice(0, 4)}.` } : { state: "atentie", title: "Data înmatriculării nu se potrivește cu anul", text: `An de fabricație ${car.year}, prima înmatriculare în ${car.firstReg.slice(0, 4)}.` }); }
   return out;
 }
-export const NOT_CHECKED = ["Istoricul de daune și de furt", "Kilometrii reali", "Starea tehnică a mașinii", "Datoriile, leasingul și sarcinile"];

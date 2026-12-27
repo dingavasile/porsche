@@ -11,7 +11,6 @@ import Clients from "./Clients";
 import { LoadError } from "./LiveAccount";
 import Photo from "./Photo";
 import Tabs from "./Tabs";
-import VinAdmin from "./VinAdmin";
 
 /** SVG-ul primit nu are viewBox, deci s-ar tăia la redimensionare. */
 const scalable = (qr: string) => { const w = /<svg[^>]*?\swidth="(\d+)"/.exec(qr)?.[1]; return !w || /<svg[^>]*viewBox/.test(qr) ? qr : qr.replace("<svg", `<svg viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges"`); };
@@ -57,15 +56,14 @@ function Board({ cars, list0, refresh, msg, fail }: { cars: Car[]; list0: Client
   const has = (t: string) => plain(q).split(/\s+/).every((w) => plain(t).includes(w));
   const list = cars.filter((c) => (!st || c.status === st) && has(`${carName(c)} ${c.sellerName} ${c.city} ${c.vin ?? ""}`));
   const search = (label: string) => <label className="field" style={{ maxWidth: 420, marginBottom: 20 }}>{label}<input type="search" value={q} onChange={(e) => setQ(e.target.value)} /></label>;
-  return <div className="wrap page"><div className="head"><div><h1>Administrare</h1><p className="lead">Anunțuri, clienți, contracte și istoricul mașinilor.</p></div></div>
+  return <div className="wrap page"><div className="head"><div><h1>Administrare</h1><p className="lead">Anunțuri, clienți și contracte.</p></div></div>
     <dl className="stats num"><div><dt>De aprobat</dt><dd>{wait.length}</dd></div><div><dt>Active</dt><dd>{n("activ")}</dd></div><div><dt>Vândute</dt><dd>{n("vandut")}</dd></div><div><dt>Clienți</dt><dd>{who.length}</dd></div></dl>
     {msg && <p className="note wait" role="alert" style={{ marginBottom: 24 }}>{msg}</p>}
-    <Tabs items={[["aprobat", `De aprobat (${wait.length})`], ["anunturi", `Anunțuri (${cars.length})`], ["clienti", `Clienți (${who.length})`], ["vin", "Istoric VIN"]]} value={tab} set={(t) => { setTab(t); setQ(""); }} />
+    <Tabs items={[["aprobat", `De aprobat (${wait.length})`], ["anunturi", `Anunțuri (${cars.length})`], ["clienti", `Clienți (${who.length})`]]} value={tab} set={(t) => { setTab(t); setQ(""); }} />
     {tab === "aprobat" && (wait.length ? wait.map((c) => <Review key={c.id} car={c} who={who.find((p) => p.id === c.sellerId)} twin={c.vin ? cars.find((x) => x.id !== c.id && x.vin === c.vin) : undefined} fail={fail} />) : <div className="empty"><h2>Totul este verificat</h2><p className="soft">Anunțurile noi apar aici, cele mai vechi primele.</p></div>)}
     {tab === "anunturi" && <>{search("Caută după mașină, vânzător, oraș sau VIN")}<div className="choice" role="group" aria-label="Filtrează după stare" style={{ marginBottom: 20 }}>{ALL.map(([k, t]) => <label key={k}><input type="radio" name="st" checked={st === k} onChange={() => setSt(k)} />{t}</label>)}</div>
       <div className="tablewrap" tabIndex={0} role="region" aria-label="Anunțuri"><table className="num"><thead><tr><th>Mașină</th><th>Vânzător</th><th>Oraș</th><th>Preț</th><th>Data</th><th>Stare</th></tr></thead><tbody>{list.map((c) => <tr key={c.id}><td><Link className="link" href={`/masini/${c.id}`}>{carName(c)}</Link></td><td>{c.sellerName}</td><td>{c.city}</td><td>{eur(c.price)}</td><td>{day(c.createdAt)}</td><td><StatusTag s={c.status} />{c.hidden && <span className="tag bad" style={{ marginLeft: 6 }}>Ascuns</span>}</td></tr>)}</tbody></table></div>{!list.length && <p className="soft" style={{ marginTop: 20 }}>Niciun anunț nu se potrivește.</p>}</>}
     {tab === "clienti" && (list0 ? <Clients list={list0} cars={cars} refresh={refresh} /> : <p role="status">Se încarcă clienții.</p>)}
-    {tab === "vin" && <VinAdmin />}
   </div>;
 }
 function Review({ car, who, twin, fail }: { car: Car; who?: Client; twin?: Car; fail: (m: string) => void }) {

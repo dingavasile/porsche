@@ -78,17 +78,12 @@ export async function publish(car: NewListing, images: string[]): Promise<string
 export type MyAccount = { verified: boolean; suspended: boolean; reason: string | null; limit: number };
 export type Client = { id: string; kind: SellerKind; name: string; phone: string; cui: string | null; created: string; email: string; confirmed: boolean; seen: string | null; admin: boolean; verified: boolean; suspended: boolean; reason: string | null; limit: number; plan: "gratuit" | "abonament" | "comision"; fee: number; commission: number; starts: string | null; ends: string | null; note: string };
 export type LogRow = { at: string; action: string; by: string | null };
-export const VIN_KINDS = ["Rulaj", "Service", "ITP", "Daună", "Furt", "Altele"] as const;
-export type VinEvent = { id: string | null; kind: string; at: string; km: number | null; source: string; note: string };
 async function ask<T>(fn: string, args = {}): Promise<T | null> { try { const { data, error } = await sb().rpc(fn, args); return error ? null : (data as T); } catch { return null; } }
 export const clients = () => ask<Client[]>("admin_clients");
 export const clientLog = (client: string) => ask<LogRow[]>("admin_client_log", { client });
 export const saveClient = (client: string, data: object) => done(sb().rpc("admin_save_client", { client, data }));
 export const suspendClient = (client: string, suspend: boolean, reason?: string) => done(sb().rpc("admin_suspend_client", { client, suspend, reason: reason ?? null }));
 export const withdrawListing = (listing: string, reason: string) => done(sb().rpc("admin_withdraw_listing", { listing, reason }));
-export const vinHistory = (code: string) => ask<VinEvent[]>("vin_history", { code });
-export const addVinEvent = (code: string, data: object) => done(sb().rpc("admin_add_vin_event", { code, data }));
-export const deleteVinEvent = (event: string) => done(sb().rpc("admin_delete_vin_event", { event }));
 export const saveProfile = (p: Pick<Profile, "name" | "phone">) => done(sb().from("profiles").update(p).eq("id", state.profile?.id ?? ""));
 export async function changePassword(current: string, password: string) {
   try { const { error } = await sb().auth.updateUser({ password, current_password: current }); return error ? explain(error) : ""; } catch (e) { return explain(e); }

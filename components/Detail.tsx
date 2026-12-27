@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { checks, NOT_CHECKED } from "@/lib/checks";
 import type { Car } from "@/lib/data";
 import { grouped } from "@/lib/equipment";
 import { eur, km, kw, monthly, num, plural, showMonth, VAT } from "@/lib/format";
@@ -16,7 +15,6 @@ import Finance from "./Finance";
 import Lei from "./Lei";
 import Photo from "./Photo";
 import Select from "./Select";
-import VinHistory from "./VinHistory";
 
 export default function Detail({ id }: { id: string }) {
   const { allCars, live, role, me, ready, dealers } = useStore(), { error } = useLive();
@@ -29,8 +27,8 @@ export default function Detail({ id }: { id: string }) {
     return <div className="wrap page"><div className="empty"><h1>Anunțul nu este disponibil</h1><p className="lead">A fost retras sau așteaptă aprobarea unui administrator.</p><Link className="btn" href="/masini">Vezi mașinile disponibile</Link></div></div>;
   const name = carName(car), dealer = dealers.find((d) => d.id === car.sellerId);
   const near = live.filter((c) => c.id !== id).sort((a, b) => Number(b.body === car.body) - Number(a.body === car.body) || Math.abs(a.price - car.price) - Math.abs(b.price - car.price)).slice(0, 3);
-  const specs: [string, string | undefined][] = [["An fabricație", String(car.year)], ["Prima înmatriculare", showMonth(car.firstReg)], ["Kilometri", km(car.km)], ["Putere", `${car.hp} CP (${kw(car.hp)} kW)`], ["Cilindree", car.cc ? `${num(car.cc)} cm³` : undefined], ["Combustibil", car.fuel], ["Cutie de viteze", car.gearbox], ["Tracțiune", car.drive], ["Normă de poluare", car.euro], ["Caroserie", car.body], ["Culoare", car.color], ["Proprietari", car.owners ? String(car.owners) : undefined], ["Serie VIN", car.vin]];
-  const state: [string, string | undefined][] = [["Istoric de service", car.service], ["Daune", car.damage], ["ITP valabil până în", showMonth(car.itp)], ["Garanție până în", showMonth(car.warranty)]];
+  const specs: [string, string | undefined][] = [["An fabricație", String(car.year)], ["Prima înmatriculare", showMonth(car.firstReg)], ["Kilometri", km(car.km)], ["Putere", `${car.hp} CP (${kw(car.hp)} kW)`], ["Cilindree", car.cc ? `${num(car.cc)} cm³` : undefined], ["Combustibil", car.fuel], ["Cutie de viteze", car.gearbox], ["Tracțiune", car.drive], ["Normă de poluare", car.euro], ["Caroserie", car.body], ["Culoare", car.color], ["Serie VIN", car.vin]];
+  const state: [string, string | undefined][] = [["Proprietari", car.owners ? String(car.owners) : undefined], ["Istoric de service", car.service], ["Daune", car.damage], ["ITP valabil până în", showMonth(car.itp)], ["Garanție până în", showMonth(car.warranty)]];
   const full = (x: [string, string | undefined][]) => x.filter((r): r is [string, string] => !!r[1]), eq = grouped(car.equipment ?? []), many = car.photos.length;
   const step = (n: number) => setShot((s) => (s + n + many) % many);
   return (
@@ -46,12 +44,10 @@ export default function Detail({ id }: { id: string }) {
           <section><h2>Despre mașină</h2><p style={{ maxWidth: "65ch", fontSize: "1.1rem", whiteSpace: "pre-line" }}>{car.text || "Vânzătorul nu a adăugat o descriere."}</p>
             <dl className="specs">{specs.map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl></section>
           {eq.length > 0 && <section><h2>Dotări</h2><div className="equip">{eq.map(([t, x]) => <div key={t}><h3>{t}</h3><ul className="ticks">{x.map((e) => <li key={e}>{e}</li>)}</ul></div>)}</div></section>}
-          {full(state).length > 0 && <section><div><h2>Stare</h2><p className="soft" style={{ marginTop: 6 }}>Declarată de vânzător. Cere dovezile la vizionare.</p></div><dl className="specs">{full(state).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl></section>}
-          <section><div><h2>Verificări automate</h2><p className="soft" style={{ marginTop: 6 }}>Făcute doar din datele anunțului.</p></div><ul className="proof">{checks(car).map((c) => <li key={c.title}><div><strong>{c.title}</strong><p className="soft">{c.text}</p></div><span className={`tag ${c.state === "ok" ? "ok" : c.state === "atentie" ? "bad" : "wait"}`}>{c.state === "ok" ? "Se potrivește" : c.state === "atentie" ? "Atenție" : "Neclar"}</span></li>)}</ul>
-            <p className="note">Nu verificăm: {NOT_CHECKED.map((x) => x[0].toLowerCase() + x.slice(1)).join(", ")}. Cere certificatul RAR Auto-Pass și o inspecție.</p></section>
-          <section><div className="row between"><h2>Istoric</h2>{car.history && <span className="tag">Date demo</span>}</div>
-            {car.history ? <ol className="time">{car.history.map((x, i) => <li key={i}><strong className="num">{x.year}</strong><span>{x.text}</span><span className="num soft">{km(x.km)}</span></li>)}</ol>
-              : LIVE && car.vin && !car.example ? <VinHistory vin={car.vin} /> : <p className="soft">Istoricul nu a fost încă adăugat. Cere-i vânzătorului facturile de service.</p>}</section>
+          <section><div className="row between"><div><h2>Istoric</h2><p className="soft" style={{ marginTop: 6 }}>Scris de vânzător, neverificat de noi. Cere dovezile la vizionare.</p></div>{car.history && <span className="tag">Date demo</span>}</div>
+            {full(state).length > 0 && <dl className="specs">{full(state).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl>}
+            {car.history && <ol className="time">{car.history.map((x, i) => <li key={i}><strong className="num">{x.year}</strong><span>{x.text}</span><span className="num soft">{km(x.km)}</span></li>)}</ol>}
+            {!car.history && !full(state).length && <p className="soft">Vânzătorul nu a completat istoricul. Cere-i facturile de service.</p>}</section>
           {!car.auction && <section id="rata"><h2>Calculează rata</h2><Finance key={car.price} price={car.price} /></section>}
           <section><h2>Vânzător</h2><div className="row between"><div><p style={{ fontSize: "1.2rem", fontWeight: 540 }}>{car.sellerName}</p><p className="soft">{dealer ? `Dealer din ${dealer.city}, din ${dealer.since}` : car.sellerKind === "juridic" ? "Persoană juridică" : "Persoană fizică"}</p></div>
             <div className="row">{car.sellerVerified && <span className="tag ok">Vânzător verificat</span>}{dealer && <><span className={`tag ${dealer.verified ? "ok" : "wait"}`}>{dealer.verified ? "Verificat" : "În verificare"}</span><Link className="link" href={`/dealeri/${dealer.id}`}>Vezi stocul</Link></>}</div></div></section>

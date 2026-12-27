@@ -10,7 +10,6 @@ export default function Page() {
       ["Nume, e-mail, parolă (păstrată doar ca amprentă criptografică), tip de cont, CUI pentru firme", "Crearea contului și autentificarea", "Contractul cu tine"],
       ["Telefon, oraș, datele mașinii, VIN, fotografii, descriere", "Publicarea anunțului și contactul cu cumpărătorii", "Contractul cu tine"],
       ["Decizii de aprobare, motive, suspendări, note și condiții comerciale", "Administrarea clienților și aplicarea regulilor", "Contractul și interesul nostru legitim de a ține site-ul sigur"],
-      ["VIN, rulaj și date ale evenimentelor unei mașini", "Istoricul afișat la verificarea VIN", "Interesul legitim al cumpărătorilor și al nostru de a preveni frauda"],
       ["Adresa IP și date tehnice din jurnalele serverelor", "Securitate și funcționare", "Interesul legitim"],
       ["Mesajele și sesizările pe care ni le trimiți", "Răspuns și respectarea obligațiilor legale", "Obligație legală sau interes legitim"]]} />],
     ["public", "Ce văd ceilalți", <><p>Numele afișat, tipul vânzătorului, orașul, datele mașinii, seria VIN, descrierea și fotografiile sunt publice după aprobare. Telefonul apare numai când un vizitator apasă „Arată telefonul”. Adresa de e-mail nu este publică.</p><p>Înainte să încarci fotografii, acoperă actele, adresele și persoanele care apar în ele.</p></>],
@@ -19,9 +18,8 @@ export default function Page() {
       ["Vercel", "Găzduirea paginilor", "La fiecare vizită"],
       ["Resend", "Trimiterea e-mailurilor de cont; păstrează datele de cont și jurnalele în SUA", "Când îți confirmi contul sau resetezi parola"],
       ["Unsplash", "Fotografiile anunțurilor marcate „Exemplu”", "Când se încarcă aceste fotografii"],
-      ["NHTSA (autoritate din SUA)", "Decodarea seriei VIN", "Doar seria VIN, când ceri decodarea"],
       ["WhatsApp", "Conversația cu vânzătorul", "Doar dacă apeși linkul de WhatsApp"]]} /><p>Unii furnizori sunt firme din SUA sau pot accesa date de acolo. Transferurile se bazează pe Cadrul UE-SUA privind confidențialitatea datelor ori pe clauzele contractuale standard. Nu vindem datele și nu le folosim pentru reclame.</p></>],
-    ["durata", "Cât le păstrăm", <><ul><li>Contul și datele de contact: până ceri închiderea contului.</li><li>Anunțul și fotografiile: până le ștergi sau până se închide contul.</li><li>Istoricul adăugat de administrator la o serie VIN: cât este util pentru verificarea mașinii. Nu conține numele proprietarului.</li><li>Jurnalele furnizorilor: conform termenelor lor.</li><li>Documente cerute de lege, de exemplu facturile: cât prevede legea.</li></ul></>],
+    ["durata", "Cât le păstrăm", <><ul><li>Contul și datele de contact: până ceri închiderea contului.</li><li>Anunțul și fotografiile: până le ștergi sau până se închide contul.</li><li>Jurnalele furnizorilor: conform termenelor lor.</li><li>Documente cerute de lege, de exemplu facturile: cât prevede legea.</li></ul></>],
     ["browser", "Ce salvăm în browser", <><p>Nu folosim cookie-uri de reclamă sau de analiză. Păstrăm în browserul tău doar ce este necesar pentru funcțiile pe care le folosești:</p><Table head={["Ce", "Rol", "Durată"]} rows={[
       ["Sesiunea contului", "Te ține conectat", "Până ieși din cont"],
       ["Favorite și comparație", "Le regăsești la următoarea vizită", "Până le scoți sau golești datele browserului"],

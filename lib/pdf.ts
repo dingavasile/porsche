@@ -1,5 +1,4 @@
 import { jsPDF } from "jspdf";
-import { checks, NOT_CHECKED } from "./checks";
 import type { Car } from "./data";
 import { grouped } from "./equipment";
 import { eur, photoUrl, VAT } from "./format";
@@ -47,7 +46,7 @@ export async function carPdf(car: Car, name: string, specs: [string, string][], 
   d.text(title, L, y); put(price, L + W, 20, { b: true, right: true }); y += title.length * 8;
   soft(); put(`${car.year}, ${car.city}`, L, 10.5); if (car.vat) put(`${eur(car.price / (1 + VAT))} fără TVA, deductibil`, L + W, 9.5, { right: true }); y += 2;
   head("Date tehnice"); table(specs);
-  if (state.length) { head("Stare, declarată de vânzător"); table(state); }
+  if (state.length) { head("Istoric, declarat de vânzător"); table(state); }
   const eq = grouped(car.equipment ?? []);
   if (eq.length) {
     head("Dotări");
@@ -58,14 +57,6 @@ export async function carPdf(car: Car, name: string, specs: [string, string][], 
     }
   }
   head("Descrierea vânzătorului"); ink(); for (const line of wrap(car.text || "Fără descriere.", W, 10)) { room(5); put(line, L, 10); y += 5; }
-  head("Verificări automate", 40);
-  for (const c of checks(car)) {
-    const text = wrap(c.text, W - 40, 9.5), h = 5 + text.length * 4.4 + 3; room(h);
-    ink(); put(c.title, L, 9.8, { b: true }); const [r, g, b, label] = c.state === "ok" ? [11, 90, 69, "Se potrivește"] : c.state === "atentie" ? [163, 39, 28, "Atenție"] : [122, 76, 0, "Neclar"];
-    d.setTextColor(r as number, g as number, b as number); put(label as string, L + W, 9.5, { b: true, right: true }); y += 4.8; soft(); d.setFont("Archivo", "normal"); d.text(text, L, y); y += text.length * 4.4; rule(y - 1.2); y += 4;
-  }
-  head("Ce nu este verificat", 34); soft(); for (const x of NOT_CHECKED) { put(`•  ${x}`, L, 9.5); y += 4.8; }
-  y += 1.5; for (const line of wrap("Pentru acestea, cere certificatul RAR Auto-Pass, un raport de istoric și o inspecție într-un service ales de tine.", W, 9.5)) { put(line, L, 9.5); y += 4.6; }
   const pics = more.filter((p): p is Pic => !!p), pwid = (W - 6) / 2, ph = pwid / 1.5;
   if (pics.length) { head("Fotografii", ph + 20); for (let i = 0; i < pics.length; i += 2) { room(ph + 4); pics.slice(i, i + 2).forEach((p, j) => d.addImage(p.data, "JPEG", L + j * (pwid + 6), y, pwid, ph)); y += ph + 6; } }
   const n = d.getNumberOfPages(), link = `${SITE.url}/masini/${car.id}`;

@@ -22,6 +22,6 @@ Pentru producție: `npm run build`, apoi `npm start`.
 
 - autentificare reală și roluri verificate pe server
 - bază de date și stocare pentru fotografii (acum totul rămâne în browserul vizitatorului)
-- furnizor pentru istoricul VIN și verificarea CUI la ANAF
+- verificarea CUI la ANAF
 - termeni, politică de confidențialitate și regulament pentru licitații
 - scoaterea `robots: noindex` din `app/layout.tsx`
