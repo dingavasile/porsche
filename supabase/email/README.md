@@ -1,9 +1,11 @@
 # E-mailurile de cont
 
-Toate cele 13 mesaje pe care le poate trimite Supabase se generează din `build.mjs`: `node supabase/email/build.mjs`. Subiectele sunt în același fișier. Numele site-ului și datele firmei vin din `lib/site.ts`; după orice schimbare se generează din nou și se copiază în Supabase.
+Design comun, cu iconițe și casetă verde: `design.mjs`. Toate mesajele se generează cu `node supabase/email/build.mjs`; subiectele celor 13 e-mailuri de cont sunt în același fișier. Numele site-ului și datele firmei vin din `lib/site.ts`; după orice schimbare se generează din nou și se copiază în Supabase.
 
-- `acum/`: butoanele folosesc linkul standard Supabase. Acestea sunt puse în proiectul „auto” din 27.12.2026.
-- `final/`: butoanele duc la `/confirmare` de pe site. Se pun **după** publicarea versiunii care conține pagina. Diferă doar la primele cinci mesaje din tabel.
+- `acum/`: linkul standard Supabase și iconițele din folderul public `email` (Supabase Storage). Acestea sunt puse în proiectul „auto” din 27.12.2026.
+- `final/`: butoane către `/confirmare` și iconițe de pe site. Se pun **după** publicarea versiunii care conține pagina și `public/email`.
+- `anunturi/`: exemple cu date inventate pentru cele 5 mesaje despre anunțuri, cu fotografia mașinii (`anunturi.mjs`). **Trimiterea lor nu este construită încă.**
+- Iconițele PNG se desenează cu `node supabase/email/iconite.mjs` în `public/email`. O iconiță nouă se încarcă și în folderul `email` din Supabase, cât timp folosim `acum/`.
 
 1. Resend: cont nou, domeniu `mail.dingavasile.ro`, regiunea Ireland (eu-west-1), urmărirea linkurilor oprită.
 2. Cloudflare: înregistrările DNS afișate de Resend, fără proxy. Se așteaptă starea „Verified”.
