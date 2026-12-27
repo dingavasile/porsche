@@ -16,8 +16,9 @@ const put = (p: Partial<LiveState>) => { state = { ...state, ...p }; subs.forEac
 export function sb() {
   if (!client) {
     client = createClient(URL_!, KEY!);
-    // Apelurile către Supabase nu au voie direct în acest callback, de aceea setTimeout.
-    client.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") put({ recovery: true }); if (event !== "TOKEN_REFRESHED") setTimeout(() => void reload(), 0); });
+    // Apelurile către Supabase nu au voie direct în acest callback, de aceea setTimeout. La pornire vin două evenimente, dar citim datele o dată.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    client.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") put({ recovery: true }); if (event !== "TOKEN_REFRESHED") { clearTimeout(timer); timer = setTimeout(() => void reload(), 0); } });
   }
   return client;
 }

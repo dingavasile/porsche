@@ -77,7 +77,7 @@ export default function LiveAccount() {
       <Link href="/favorite">Favorite<span className="soft num">{favs.length}</span></Link>{listed && <Link href="/admin">Administrare</Link>}<hr /><button onClick={() => setOut(true)}>Ieși din cont</button></nav>
     <div>{account?.suspended && <p className="note bad" role="alert" style={{ marginBottom: 28 }}><strong>Contul este suspendat, iar anunțurile nu apar pe site.</strong> {account.reason}</p>}{sp.get("trimis") && <p className="note ok" role="status" style={{ marginBottom: 28 }}>Anunțul a fost trimis. Apare pe site după aprobare.</p>}
       {s === "" && <Overview profile={profile} email={email} since={since} mine={mine} />}
-      {s === "anunturi" && <Listings mine={mine} />}
+      {s === "anunturi" && <Listings mine={mine} limit={account?.limit ?? 10} />}
       {s === "profil" && <ProfileForm key={profile.id} profile={profile} email={email} />}
       {s === "securitate" && <Security email={email} listed={listed} />}</div></div>
     <Ask open={out} title="Ieși din cont?" text="Rămâi conectat pe celelalte dispozitive. Ciorna de anunț din acest browser se șterge." yes="Ieși din cont" onYes={() => { void clearDraft(profile.id); void sb().auth.signOut({ scope: "local" }); }} onClose={() => setOut(false)} /></div>;
@@ -98,12 +98,12 @@ function Overview({ profile, email, since, mine }: { profile: Profile; email: st
     <section style={{ paddingTop: 64 }}><h2 style={{ marginBottom: 28 }}>Ce se întâmplă cu un anunț</h2><ul className="trust"><li><h3>În așteptare</h3><p className="soft">Doar tu și administratorul îl vedeți.</p></li><li><h3>Activ</h3><p className="soft">Apare pe site, iar cumpărătorii îți pot afișa telefonul.</p></li><li><h3>Respins</h3><p className="soft">Vezi motivul în cont și îl poți retrimite sau șterge.</p></li></ul></section></>;
 }
 
-function Listings({ mine }: { mine: Car[] }) {
+function Listings({ mine, limit }: { mine: Car[]; limit: number }) {
   const [f, setF] = useState<Status | "">(""), [msg, setMsg] = useState(""), [busy, setBusy] = useState(""), [del, setDel] = useState<Car | null>(null);
   const act = async (id: string, p: () => Promise<string>) => { setBusy(id); setMsg(await p()); setBusy(""); };
   const list = mine.filter((c) => !f || c.status === f), used = mine.filter((c) => c.status === "activ" || c.status === "in_asteptare").length;
   const B = ({ c, t, to }: { c: Car; t: string; to: "activ" | "vandut" | "in_asteptare" }) => <button className="btn line sm" disabled={busy === c.id} onClick={() => act(c.id, () => setListing(c.id, to))}>{t}</button>;
-  return <><div className="head"><div><h1>Anunțurile mele</h1><p className="lead">Ai folosit {used} din cele 10 locuri pentru anunțuri active sau în așteptare.</p></div><Link className="btn" href="/vinde">Adaugă anunț</Link></div>
+  return <><div className="head"><div><h1>Anunțurile mele</h1><p className="lead">Anunțuri active sau în așteptare: <span className="num">{used} din {limit}</span>.</p></div><Link className="btn" href="/vinde">Adaugă anunț</Link></div>
     {msg && <p className="note wait" role="alert" style={{ marginBottom: 20 }}>{msg}</p>}
     {mine.length > 0 && <div className="choice" role="group" aria-label="Filtrează după stare">{FILTERS.map(([k, t]) => <label key={k}><input type="radio" name="stare" checked={f === k} onChange={() => setF(k)} />{t} <span className="num">({k ? mine.filter((c) => c.status === k).length : mine.length})</span></label>)}</div>}
     <div style={{ marginTop: 16 }}>{list.map((c) => <div className="item" key={c.id}><Photo id={c.photos[0]} alt="" sizes="132px" /><div><h2 style={{ fontSize: "1.2rem" }}><Link href={`/masini/${c.id}`}>{carName(c)}</Link></h2><p className="num"><strong>{eur(c.price)}</strong></p><p className="soft small num">{c.year}, {km(c.km)}, {c.city}, {plural(c.photos.length, "fotografie", "fotografii")}{c.vin ? "" : ", fără VIN"}</p><p className="row small soft" style={{ gap: 10 }}><StatusTag s={c.status} />{c.status === "activ" ? "Publicat" : "Adăugat"} pe {day(c.createdAt)}</p>{c.status === "respins" && <p className="err">Motiv: {c.rejectReason}</p>}</div>

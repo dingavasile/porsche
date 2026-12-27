@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BODIES, type Car, DAMAGE, DRIVES, EUROS, FUELS, SERVICE } from "@/lib/data";
 import { clearDraft, loadDraft, saveDraft, savePhotos } from "@/lib/draft";
 import { EQUIPMENT } from "@/lib/equipment";
-import { cleanVin, eur, km, readMonth, showMonth, validCui, validVin, VAT } from "@/lib/format";
+import { cleanVin, eur, km, plural, readMonth, showMonth, validCui, validVin, VAT } from "@/lib/format";
 import { LIVE, publish, useLive } from "@/lib/live";
 import { actions, useStore } from "@/lib/store";
 import Ask from "./Ask";
@@ -43,7 +43,7 @@ function check(step: number, f: F): Partial<Record<keyof F, string>> {
   return e;
 }
 export default function Sell() {
-  const sp = useSearchParams(); const { role, allCars, deals, me, ready } = useStore(), { profile, email } = useLive(), router = useRouter();
+  const sp = useSearchParams(); const { role, allCars, deals, me, ready } = useStore(), { profile, email, account } = useLive(), router = useRouter();
   const [step, setStep] = useState(0), [f, setF] = useState<F>({ ...blank, kind: sp.get("tip") === "juridic" ? "juridic" : "fizic" });
   const [err, setErr] = useState<ReturnType<typeof check>>({}), [photos, setPhotos] = useState<string[]>([]), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
   const [eq, setEq] = useState<string[]>([]), [vat, setVat] = useState(false), [wa, setWa] = useState(false);
@@ -106,6 +106,9 @@ export default function Sell() {
   if (LIVE && !ready) return <div className="wrap page"><p role="status">Se încarcă.</p></div>;
   if (user && loaded !== user) return <div className="wrap page"><p role="status">Se încarcă formularul.</p></div>;
   if (LIVE && !me) return <div className="wrap page">{email ? <p role="alert">Contul nu a putut fi încărcat. Reîncarcă pagina.</p> : <><p className="note" style={{ marginBottom: 32 }}>Ca să adaugi un anunț ai nevoie de un cont.</p><Login /></>}</div>;
+  // Spunem de la început că anunțul ar fi refuzat, nu după șase pași. Ciorna rămâne păstrată.
+  const stop = !LIVE || !account || busy || sent.current ? null : account.suspended ? ["Contul este suspendat", `Nu poți trimite anunțuri până la reactivare. Motivul: ${account.reason}`] : used >= account.limit ? ["Ai atins limita de anunțuri", `Contul tău permite ${plural(account.limit, "anunț activ sau în așteptare", "anunțuri active sau în așteptare")}. Marchează o mașină ca vândută sau cere o limită mai mare.`] : null;
+  if (stop) return <div className="wrap page"><div className="empty"><h1>{stop[0]}</h1><p className="lead">{stop[1]}</p><div className="row"><Link className="btn" href="/cont?s=anunturi">Anunțurile mele</Link><Link className="btn line" href="/contact">Scrie administratorului</Link></div></div></div>;
   const sale = <fieldset className="field full"><legend style={{ marginBottom: 8 }}>Opțiuni</legend><div className="choice">{box("Răspund și pe WhatsApp", wa, setWa)}{f.kind === "juridic" && box("TVA deductibil", vat, setVat)}</div>{vat && f.kind === "juridic" && +f.price > 0 && <p className="hint num" style={{ marginTop: 8 }}>Prețul fără TVA apare în anunț: {eur(+f.price / (1 + VAT))}.</p>}</fieldset>;
   if (done) return <div className="wrap page"><div className="empty"><h1>Anunțul a fost trimis</h1><p className="lead">Apare pe site după ce îl aprobă un administrator. În demo, îl poți aproba chiar tu din rolul Administrator.</p><div className="row"><Link className="btn" href="/cont">Vezi contul</Link><button className="btn line" onClick={() => { sent.current = false; wipe(); setDone(false); }}>Adaugă altă mașină</button></div></div></div>;
   return <div className="wrap page">
