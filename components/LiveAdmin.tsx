@@ -11,6 +11,7 @@ import Clients from "./Clients";
 import { LoadError } from "./LiveAccount";
 import Photo from "./Photo";
 import Tabs from "./Tabs";
+import Timeline from "./Timeline";
 
 /** SVG-ul primit nu are viewBox, deci s-ar tăia la redimensionare. */
 const scalable = (qr: string) => { const w = /<svg[^>]*?\swidth="(\d+)"/.exec(qr)?.[1]; return !w || /<svg[^>]*viewBox/.test(qr) ? qr : qr.replace("<svg", `<svg viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges"`); };
@@ -74,7 +75,7 @@ function Review({ car, who, twin, fail }: { car: Car; who?: Client; twin?: Car; 
   return <article className="rev"><div className="stack"><div className="shot"><Photo id={car.photos[0]} alt={`Coperta pentru ${carName(car)}`} sizes="(max-width:900px) 100vw, 50vw" /></div>{car.photos.length > 1 && <div className="photos">{car.photos.slice(1).map((p, i) => <a key={p} href={p} target="_blank" rel="noreferrer"><Photo id={p} alt={`Fotografia ${i + 2}`} sizes="180px" /></a>)}</div>}</div>
     <div className="stack" style={{ alignContent: "start" }}><h2><Link href={`/masini/${car.id}`}>{carName(car)}</Link></h2>
       {twin && <p className="note wait">Aceeași serie VIN apare și în anunțul <Link className="link" href={`/masini/${twin.id}`}>{carName(twin)}</Link> de la {twin.sellerName}.</p>}
-      <dl className="specs num">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>{checks(car).filter((c) => c.state === "atentie").map((c) => <p className="note wait" key={c.title}><strong>{c.title}.</strong> {c.text}</p>)}{!!car.equipment?.length && <p><strong>Dotări:</strong> {car.equipment.join(", ")}</p>}<p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{car.text}</p>
+      <dl className="specs num">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>{checks(car).filter((c) => c.state === "atentie").map((c) => <p className="note wait" key={c.title}><strong>{c.title}.</strong> {c.text}</p>)}{!!car.equipment?.length && <p><strong>Dotări:</strong> {car.equipment.join(", ")}</p>}{car.history && <div><strong>Istoric scris de vânzător</strong><Timeline items={car.history} /></div>}<p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{car.text}</p>
       {no ? <form className="stack" onSubmit={(e) => { e.preventDefault(); if (why.trim()) void send(false); }}><label className="field">Motivul respingerii<textarea value={why} autoFocus maxLength={500} onChange={(e) => setWhy(e.target.value)} aria-describedby={`h-${car.id}`} /><span id={`h-${car.id}`} className="hint">Vânzătorul îl vede în cont.</span></label><div className="choice">{REASONS.map((r) => <button type="button" key={r} className="btn line sm" onClick={() => setWhy(r)}>{r}</button>)}</div><div className="row"><button className="btn" disabled={busy || !why.trim()}>Respinge anunțul</button><button type="button" className="btn line" onClick={() => setNo(false)}>Renunță</button></div></form>
         : <div className="row"><button className="btn" disabled={busy} onClick={() => void send(true)}>Aprobă</button><button className="btn line" onClick={() => setNo(true)}>Respinge</button></div>}</div></article>;
 }

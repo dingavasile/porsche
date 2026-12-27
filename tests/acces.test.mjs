@@ -27,7 +27,7 @@ before(async () => {
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, unique (bucket_id, name));
     alter table storage.objects enable row level security; grant all on storage.objects to anon, authenticated;`);
-  for (const m of ["20261226000000_etapa1", "20261226200000_anunt_complet", "20261226220000_clienti"]) await db.exec(readFileSync(new URL(`../supabase/migrations/${m}.sql`, import.meta.url), "utf8"));
+  for (const m of ["20261226000000_etapa1", "20261226200000_anunt_complet", "20261226220000_clienti", "20261227150000_istoric_pe_ani"]) await db.exec(readFileSync(new URL(`../supabase/migrations/${m}.sql`, import.meta.url), "utf8"));
   await db.query("insert into auth.users (id, raw_user_meta_data) values ($1,$4),($2,$5),($3,null)", [A, B, ADM, { name: "Ana", phone: "0712345678", is_admin: true }, { name: "Firma B", kind: "juridic", cui: "123" }]);
   await db.query("insert into admins values ($1)", [ADM]);
   for (const u of [A, B]) await as(u, "insert into storage.objects (bucket_id,name) values ('fotografii',$1)", [file(u)]);
@@ -99,6 +99,17 @@ test("datele complete: valori permise, TVA doar la firme, dotări curate", async
   await no(add(A, file(A), [",equipment", ",array[repeat('x',61)]"]), /dotare_invalida/);
   await no(as(A, "update listings set equipment='{}'"));
   await as(B, "delete from listings where id=$1", [b]);
+});
+test("istoricul pe ani: curățat, ordonat și limitat", async () => {
+  const put = (h, u = A) => as(u, `insert into listings (${COLS},history) values ('BMW','M3',2021,70000,100,'Benzină','Sedan','Automată',510,'Gri','Arad','${"descriere ".repeat(5)}','0712345678',array[$1],$2) returning id, history`, [file(u), JSON.stringify(h)]).then((r) => r[0]);
+  const row = { year: 2024, km: 38000, text: "Revizie" };
+  const { id, history } = await put([{ ...row, text: " Revizie ", ascuns: "x" }, { year: 2022, text: "Anvelope noi" }]);
+  assert.deepEqual(history, [{ year: 2022, km: null, text: "Anvelope noi" }, row]);
+  assert.equal((await as(null, "select history from listings where id=$1", [id])).length, 0);
+  await admin("select review_listing($1,true)", [id]); assert.equal((await as(null, "select history from listings where id=$1", [id]))[0].history.length, 2);
+  await no(as(A, "update listings set history='[]'"));
+  for (const bad of [null, {}, "x", [1], [null], [{}], [{ ...row, year: "2024" }], [{ ...row, year: 2024.5 }], [{ ...row, year: 2999 }], [{ ...row, km: -1 }], [{ ...row, km: 2000001 }], [{ ...row, km: "1" }], [{ ...row, text: "  a " }], [{ ...row, text: "x".repeat(161) }], [{ ...row, text: {} }], Array(21).fill(row)]) await no(put(bad), /istoric_invalid/);
+  await as(A, "delete from listings where id=$1", [id]);
 });
 test("clienții: doar administratorul cu cod îi vede și îi modifică", async () => {
   const data = { name: "Firma B SRL", phone: "0711111111", kind: "juridic", cui: "123", verified: true, limit: 12, plan: "abonament", fee: 99, commission: 0, starts: "2026-12-01", ends: "", note: "secret" };

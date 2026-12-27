@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import type { Car } from "./data";
 import { grouped } from "./equipment";
-import { eur, photoUrl, VAT } from "./format";
+import { eur, km, photoUrl, VAT } from "./format";
 import { SITE } from "./site";
 
 type Pic = { data: string };
@@ -46,7 +46,11 @@ export async function carPdf(car: Car, name: string, specs: [string, string][], 
   d.text(title, L, y); put(price, L + W, 20, { b: true, right: true }); y += title.length * 8;
   soft(); put(`${car.year}, ${car.city}`, L, 10.5); if (car.vat) put(`${eur(car.price / (1 + VAT))} fără TVA, deductibil`, L + W, 9.5, { right: true }); y += 2;
   head("Date tehnice"); table(specs);
-  if (state.length) { head("Istoric, declarat de vânzător"); table(state); }
+  if (state.length || car.history) { head("Istoric, declarat de vânzător"); table(state); }
+  if (car.history) {
+    if (state.length) y += 3;
+    for (const x of car.history) { const t = wrap(x.text, W - 60, 9.5), h = t.length * 4.4 + 3.4; room(h); ink(); put(String(x.year), L, 9.5, { b: true }); if (x.km !== undefined) { soft(); put(km(x.km), L + W, 9.5, { right: true }); ink(); } d.setFont("Archivo", "normal"); d.text(t, L + 20, y); rule(y + h - 5); y += h; }
+  }
   const eq = grouped(car.equipment ?? []);
   if (eq.length) {
     head("Dotări");

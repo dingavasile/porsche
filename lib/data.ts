@@ -11,7 +11,7 @@ export type Body = (typeof BODIES)[number];
 export type Status = "activ" | "in_asteptare" | "respins" | "vandut";
 export type SellerKind = "juridic" | "fizic";
 
-export type HistoryItem = { year: number; km: number; text: string };
+export type HistoryItem = { year: number; km?: number; text: string };
 export type Car = {
   id: string; make: string; model: string; trim: string; year: number; price: number; km: number;
   fuel: Fuel; body: Body; hp: number; accel?: number; gearbox: "Automată" | "Manuală"; color: string; city: string;

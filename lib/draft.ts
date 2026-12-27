@@ -1,6 +1,6 @@
 /** Ciorna anunțului rămâne doar în acest browser: textul în localStorage, pozele în IndexedDB (sunt prea mari pentru localStorage). */
 const DAYS = 30, key = (user: string) => `auto-ciorna-${user}`;
-export type Draft<F> = { at: number; step: number; f: F; eq: string[]; vat: boolean; wa: boolean };
+export type Draft<F> = { at: number; step: number; f: F; eq: string[]; vat: boolean; wa: boolean; hist?: { year: string; km: string; text: string }[] };
 
 let open: Promise<IDBDatabase> | null = null;
 const db = () => (open ??= new Promise<IDBDatabase>((ok, no) => {
