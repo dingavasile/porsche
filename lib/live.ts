@@ -59,6 +59,9 @@ export const explain = (e: unknown) => { const m = String((e as { message?: stri
 /** Întoarce textul erorii sau "" dacă a reușit. */
 async function done(p: PromiseLike<{ error: unknown }>) { try { const { error } = await p; if (error) return explain(error); await reload(); return ""; } catch (e) { return explain(e); } }
 
+/** Cere serverului să trimită e-mailurile puse în coadă de bază. Nu așteptăm: anunțul e salvat și dacă e-mailul întârzie. */
+const mails = (e = "") => { if (!e) void fetch("/api/email", { method: "POST", keepalive: true }).catch(() => {}); return e; };
+
 export type NewListing = Pick<Car, "make" | "model" | "trim" | "year" | "price" | "km" | "fuel" | "body" | "gearbox" | "hp" | "color" | "city" | "owners" | "vin" | "text" | "phone" | "history"> & Extra;
 export async function publish(car: NewListing, images: string[]): Promise<string> {
   const s = sb(), box = s.storage.from("fotografii"), uid = state.profile?.id, paths: string[] = [];
@@ -73,7 +76,7 @@ export async function publish(car: NewListing, images: string[]): Promise<string
     const extra = { first_reg: car.firstReg ?? null, cc: car.cc ?? null, drive: car.drive ?? null, euro: car.euro ?? null, vat: !!car.vat, service: car.service ?? null, damage: car.damage ?? null, itp: car.itp ?? null, warranty: car.warranty ?? null, whatsapp: !!car.whatsapp, equipment: car.equipment ?? [], history: car.history ?? [] };
     const { error } = await s.from("listings").insert({ make, model, trim, year, price, km, fuel, body, gearbox, hp, color, city, owners, vin: vin ?? null, text, phone, photos: paths, ...extra }); if (error) throw error;
   } catch (e) { if (paths.length) await box.remove(paths).catch(() => {}); return explain(e); }
-  await reload(); return "";
+  mails(); await reload(); return "";
 }
 export type MyAccount = { verified: boolean; suspended: boolean; reason: string | null; limit: number };
 export type Client = { id: string; kind: SellerKind; name: string; phone: string; cui: string | null; created: string; email: string; confirmed: boolean; seen: string | null; admin: boolean; verified: boolean; suspended: boolean; reason: string | null; limit: number; plan: "gratuit" | "abonament" | "comision"; fee: number; commission: number; starts: string | null; ends: string | null; note: string };
@@ -83,13 +86,13 @@ export const clients = () => ask<Client[]>("admin_clients");
 export const clientLog = (client: string) => ask<LogRow[]>("admin_client_log", { client });
 export const saveClient = (client: string, data: object) => done(sb().rpc("admin_save_client", { client, data }));
 export const suspendClient = (client: string, suspend: boolean, reason?: string) => done(sb().rpc("admin_suspend_client", { client, suspend, reason: reason ?? null }));
-export const withdrawListing = (listing: string, reason: string) => done(sb().rpc("admin_withdraw_listing", { listing, reason }));
+export const withdrawListing = (listing: string, reason: string) => done(sb().rpc("admin_withdraw_listing", { listing, reason })).then(mails);
 export const saveProfile = (p: Pick<Profile, "name" | "phone">) => done(sb().from("profiles").update(p).eq("id", state.profile?.id ?? ""));
 export async function changePassword(current: string, password: string) {
   try { const { error } = await sb().auth.updateUser({ password, current_password: current }); return error ? explain(error) : ""; } catch (e) { return explain(e); }
 }
-export const setListing = (listing: string, next: "activ" | "vandut" | "in_asteptare") => done(sb().rpc("set_listing_state", { listing, state: next }));
-export const review = (listing: string, approve: boolean, reason?: string) => done(sb().rpc("review_listing", { listing, approve, reason: reason ?? null }));
+export const setListing = (listing: string, next: "activ" | "vandut" | "in_asteptare") => done(sb().rpc("set_listing_state", { listing, state: next })).then((e) => (next === "in_asteptare" ? mails(e) : e));
+export const review = (listing: string, approve: boolean, reason?: string) => done(sb().rpc("review_listing", { listing, approve, reason: reason ?? null })).then(mails);
 export async function removeListing(car: Car) {
   const e = await done(sb().from("listings").delete().eq("id", car.id));
   if (!e) await sb().storage.from("fotografii").remove(car.photos.map((p) => p.split("/fotografii/")[1])).catch(() => {});

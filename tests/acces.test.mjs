@@ -27,7 +27,7 @@ before(async () => {
     create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, unique (bucket_id, name));
     alter table storage.objects enable row level security; grant all on storage.objects to anon, authenticated;`);
-  for (const m of ["20261226000000_etapa1", "20261226200000_anunt_complet", "20261226220000_clienti", "20261227150000_istoric_pe_ani"]) await db.exec(readFileSync(new URL(`../supabase/migrations/${m}.sql`, import.meta.url), "utf8"));
+  for (const m of ["20261226000000_etapa1", "20261226200000_anunt_complet", "20261226220000_clienti", "20261227150000_istoric_pe_ani", "20261227190000_emailuri_anunturi"]) await db.exec(readFileSync(new URL(`../supabase/migrations/${m}.sql`, import.meta.url), "utf8"));
   await db.query("insert into auth.users (id, raw_user_meta_data) values ($1,$4),($2,$5),($3,null)", [A, B, ADM, { name: "Ana", phone: "0712345678", is_admin: true }, { name: "Firma B", kind: "juridic", cui: "123" }]);
   await db.query("insert into admins values ($1)", [ADM]);
   for (const u of [A, B]) await as(u, "insert into storage.objects (bucket_id,name) values ('fotografii',$1)", [file(u)]);
@@ -154,4 +154,30 @@ test("ștergerea și limita de anunțuri", async () => {
   await no(as(null, "delete from listings")); await as(B, "delete from listings where id=$1", [id]);
   for (let i = 0; i < 10; i++) await add(B);
   await no(add(B), /limita_anunturi/);
+});
+
+test("e-mailurile: coada e închisă, iar mesajele urmează starea anunțului", async () => {
+  const KEY = "cheie-de-test", claim = async (k = KEY) => (await as(null, "select mail_claim($1) m", [k]))[0].m;
+  await no(claim()); await db.query("insert into mail_key (hash) values (encode(sha256(convert_to($1,'UTF8')),'hex'))", [KEY]);
+  await no(claim("alta")); await no(as(A, "select mail_claim($1)", [KEY])); await no(as(null, "select mail_sent('alta',$1)", [A]));
+  for (const u of [null, A]) { await no(as(u, "select * from mail_queue")); await no(as(u, "select * from mail_key")); await no(as(u, "select mail_key_ok('x')")); }
+  await no(as(A, "insert into mail_queue (listing_id,user_id,kind) values ($1,$1,'aprobat')", [A]));
+  await db.exec("delete from mail_queue; delete from listings"); await db.query("update auth.users set email = left(id::text, 8) || right(id::text, 2) || '@t.test'");
+  const mail = async () => (await claim()).map((m) => `${m.kind}:${m.email.slice(8, 10)}`).sort();
+  const id = await add(A); await db.query("update listings set status = status where id=$1", [id]);
+  assert.deepEqual(await mail(), ["administrator:ad", "primit:0a"]); assert.deepEqual(await mail(), [], "nu se iau de două ori");
+  await admin("select review_listing($1,false,'Poze neclare')", [id]);
+  const [r] = await claim(); assert.equal(r.kind, "respins"); assert.equal(r.reason, "Poze neclare"); assert.equal(r.name, "BMW M3");
+  await as(null, "select mail_sent($1,$2)", [KEY, r.id]);
+  await as(A, "select set_listing_state($1,'in_asteptare')", [id]); await admin("select review_listing($1,true)", [id]);
+  assert.deepEqual(await mail(), ["aprobat:0a"], "mesajele depășite nu mai pleacă");
+  await as(A, "select set_listing_state($1,'vandut')", [id]); await as(A, "select set_listing_state($1,'activ')", [id]); assert.deepEqual(await mail(), []);
+  const two = await add(A); await admin("select review_listing($1,false,'x')", [two]); await as(A, "select set_listing_state($1,'in_asteptare')", [two]);
+  assert.deepEqual(await mail(), ["administrator:ad", "primit:0a"], "retrimiterea nu învie mesajele vechi"); await as(A, "delete from listings where id=$1", [two]);
+  await admin("select admin_withdraw_listing($1,'Duplicat')", [id]); assert.deepEqual(await mail(), ["retras:0a"]);
+  await db.exec("update mail_queue set claimed_at = now() - interval '11 minutes'");
+  assert.deepEqual(await mail(), ["retras:0a"], "se reia doar ce nu a plecat și e actual");
+  await db.exec("insert into mail_queue (listing_id,user_id,kind) select l.id, l.seller_id, 'retras' from listings l, generate_series(1,80)");
+  let n = 0; for (let i = 0; i < 8; i++) n += (await claim()).length;
+  assert.ok(n <= 60 && (await db.query("select count(*)::int n from mail_queue where claimed_at > now() - interval '1 day'")).rows[0].n <= 60, "limita zilnică");
 });

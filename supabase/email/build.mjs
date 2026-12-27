@@ -3,8 +3,9 @@
 // acum/     = aceleași texte, cu linkul standard Supabase și iconițele din Supabase (merg și înainte de publicare)
 // anunturi/ = exemple pentru mesajele despre anunțuri, cu date inventate
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { HELP, NAME, shell } from "./design.mjs";
-import { LISTING, listingMail } from "./anunturi.mjs";
+import { HELP, LISTING, listingMail, shell } from "../../lib/mail.ts";
+import { SITE } from "../../lib/site.ts";
+const NAME = SITE.name;
 const NOW_IMG = "https://bxtynlcctldiqjlwvkuo.supabase.co/storage/v1/object/public/email";
 const ACC = "{{ .SiteURL }}/cont", e = '<strong style="color:#0d0f10">{{ .Email }}</strong>';
 const ONCE = "Linkul expiră în scurt timp și poate fi folosit o singură dată.";

@@ -16,7 +16,7 @@ export default function Page() {
     ["furnizori", "Cine ne ajută să ținem site-ul", <><Table head={["Furnizor", "Ce face", "Când primește date"]} rows={[
       ["Supabase", "Conturi, bază de date și fotografii; baza este găzduită în Frankfurt, Germania", "Când folosești site-ul"],
       ["Vercel", "Găzduirea paginilor", "La fiecare vizită"],
-      ["Resend", "Trimiterea e-mailurilor de cont; păstrează datele de cont și jurnalele în SUA", "Când îți confirmi contul sau resetezi parola"],
+      ["Resend", "Trimiterea e-mailurilor despre cont și anunțuri; păstrează datele de cont și jurnalele în SUA", "Când îți confirmi contul, resetezi parola sau se schimbă starea unui anunț"],
       ["Unsplash", "Fotografiile anunțurilor marcate „Exemplu”", "Când se încarcă aceste fotografii"],
       ["WhatsApp", "Conversația cu vânzătorul", "Doar dacă apeși linkul de WhatsApp"]]} /><p>Unii furnizori sunt firme din SUA sau pot accesa date de acolo. Transferurile se bazează pe Cadrul UE-SUA privind confidențialitatea datelor ori pe clauzele contractuale standard. Nu vindem datele și nu le folosim pentru reclame.</p></>],
     ["durata", "Cât le păstrăm", <><ul><li>Contul și datele de contact: până ceri închiderea contului.</li><li>Anunțul și fotografiile: până le ștergi sau până se închide contul.</li><li>Jurnalele furnizorilor: conform termenelor lor.</li><li>Documente cerute de lege, de exemplu facturile: cât prevede legea.</li></ul></>],
