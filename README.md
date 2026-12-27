@@ -1,4 +1,4 @@
-# Dinga Auto
+# Demo
 
 Marketplace pentru mașini premium, construit cu Next.js și React. Este un prototip cu date demo.
 

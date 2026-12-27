@@ -6,7 +6,7 @@ Textele de aici se copiază în Supabase. Proiectele create după 3 iunie 2026 p
 1. Resend: cont nou, domeniu `mail.dingavasile.ro`, regiunea Ireland (eu-west-1), urmărirea linkurilor oprită.
 2. Cloudflare: înregistrările DNS afișate de Resend, fără proxy. Se așteaptă starea „Verified”.
 3. Supabase, Authentication > Email > SMTP Settings: `smtp.resend.com`, port `465`, utilizator `resend`, parola este cheia API din Resend. Cheia o introduce proprietarul; nu se pune în cod.
-   Expeditor: `cont@mail.dingavasile.ro`, nume `Dinga Auto`.
+   Expeditor: `cont@mail.dingavasile.ro`, nume `Demo`.
 4. Supabase, Email Templates:
 
 | Șablon | Subiect | Fișier |
