@@ -10,7 +10,7 @@ Design comun, cu iconițe și casetă verde: `lib/mail.ts`. Toate mesajele se ge
 1. Resend: cont nou, domeniu `mail.dingavasile.ro`, regiunea Ireland (eu-west-1), urmărirea linkurilor oprită.
 2. Cloudflare: înregistrările DNS afișate de Resend, fără proxy. Se așteaptă starea „Verified”.
 3. Supabase, Authentication > Email > SMTP Settings: `smtp.resend.com`, port `465`, utilizator `resend`, parola este cheia API din Resend. Cheia o introduce proprietarul; nu se pune în cod.
-   Expeditor: `cont@mail.dingavasile.ro`, nume `Demo`.
+   Expeditor: `cont@mail.dingavasile.ro`, nume `Strada 9`.
 4. Supabase, Email Templates (numele fișierului este adresa șablonului din panou):
 
 | Fișier | Când pleacă |

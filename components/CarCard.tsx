@@ -13,7 +13,7 @@ export function FavButton({ id, name }: { id: string; name: string }) {
   const on = favs.includes(id);
   return <button className="icon fav" aria-pressed={on} aria-label={`${on ? "Scoate din" : "Adaugă la"} favorite: ${name}`} onClick={() => actions.toggleFav(id)}><Heart /></button>;
 }
-export default function CarCard({ car, sizes = "(max-width: 700px) 100vw, 33vw", eager }: { car: Car; sizes?: string; eager?: boolean }) {
+export default function CarCard({ car, sizes = "(max-width: 700px) 100vw, 33vw", eager, note }: { car: Car; sizes?: string; eager?: boolean; note?: string }) {
   const { bids } = useStore();
   return (
     <article className="card">
@@ -25,6 +25,7 @@ export default function CarCard({ car, sizes = "(max-width: 700px) 100vw, 33vw",
         <p className="soft num">{car.year}, {km(car.km)}, {car.hp} CP, {car.fuel.toLowerCase()}</p>
         <p className="price num">{car.auction ? <><span className="soft small">{bids[car.id]?.length ? "Ofertă curentă" : "Pornire de la"} </span>{eur(topBid(car, bids))}</> : eur(car.price)}</p>
         <p className="soft small">{car.city}, {car.sellerKind === "juridic" ? car.sellerName : "persoană fizică"}</p>
+        {note && <p className="tag num">{note}</p>}
       </div>
     </article>
   );

@@ -1,4 +1,4 @@
 import type { Metadata } from "next";
-import FinancePage from "@/components/FinancePage";
+import FinanceStudio from "@/components/FinanceStudio";
 export const metadata: Metadata = { title: "Calculator de rate" };
-export default function Page() { return <FinancePage />; }
+export default function Page() { return <FinanceStudio />; }
