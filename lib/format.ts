@@ -20,13 +20,8 @@ export function validCui(raw: string) {
   return ((sum * 10) % 11) % 10 === Number(s.at(-1));
 }
 
-const WMI: Record<string, string> = {
-  WP0: "Porsche", WP1: "Porsche (SUV)", WBS: "BMW M", WBA: "BMW", WBY: "BMW", WDD: "Mercedes-Benz", W1K: "Mercedes-Benz", W1N: "Mercedes-Benz (SUV)", WDC: "Mercedes-Benz (SUV)",
-  WAU: "Audi", WUA: "Audi Sport", WA1: "Audi (SUV)", ZFF: "Ferrari", ZHW: "Lamborghini", ZPB: "Lamborghini (SUV)", ZAM: "Maserati", SCB: "Bentley", SCF: "Aston Martin", SAL: "Land Rover", SAJ: "Jaguar", VF1: "Renault", UU1: "Dacia", WVW: "Volkswagen", JTH: "Lexus", YV1: "Volvo", TSM: "Suzuki", TMB: "Škoda",
-};
 export const cleanVin = (v: string) => v.toUpperCase().replace(/[\s-]/g, "");
 export const validVin = (v: string) => /^[A-HJ-NPR-Z0-9]{17}$/.test(v);
-export const vinMake = (v: string) => WMI[v.slice(0, 3)];
 
 export function monthly(price: number, downPct: number, residualPct: number, months: number, rate: number) {
   const r = rate / 1200, pv = price * (1 - downPct / 100), fv = (price * residualPct) / 100;

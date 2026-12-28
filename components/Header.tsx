@@ -6,7 +6,7 @@ import { SITE } from "@/lib/site";
 import { actions, type Role, useStore } from "@/lib/store";
 import { Close, Heart, Menu, User } from "./Icons";
 
-const NAV = [["/masini", "Mașini"], ["/licitatii", "Licitații"], ["/dealeri", "Dealeri"], ["/finantare", "Finanțare"], ["/verificare-vin", "Verificare VIN"], ["/vinde", "Vinde"]];
+const NAV = [["/masini", "Mașini"], ["/licitatii", "Licitații"], ["/dealeri", "Dealeri"], ["/finantare", "Finanțare"], ["/vinde", "Vinde"]];
 const ROLES: [Role, string][] = [["vizitator", "Vizitator"], ["fizic", "Persoană fizică"], ["dealer", "Dealer"], ["admin", "Administrator"]];
 
 export default function Header() {

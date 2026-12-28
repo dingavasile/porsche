@@ -7,7 +7,7 @@ import { actions } from "@/lib/store";
 const COLS: [string, [string, string][]][] = [
   ["Cumpără", [["/masini", "Toate mașinile"], ["/licitatii", "Licitații"], ["/dealeri", "Dealeri"], ["/favorite", "Favorite și comparație"]]],
   ["Vinde", [["/vinde", "Adaugă anunț"], ["/cont", "Contul meu"], ["/admin", "Administrare"]]],
-  ["Instrumente", [["/finantare", "Calculator de rate"], ["/verificare-vin", "Verificare VIN"], ["/credite-foto", "Credite foto"]]],
+  ["Instrumente", [["/finantare", "Calculator de rate"], ["/credite-foto", "Credite foto"]]],
 ];
 export default function Footer() {
   const [ask, setAsk] = useState(false);
