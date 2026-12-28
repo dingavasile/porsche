@@ -35,7 +35,7 @@ export default function Home() {
       </section>
       <section className="wrap section">
         <div className="head"><h2>Recomandate acum</h2><Link className="link" href="/masini">Vezi {plural(live.length, "mașină", "mașini")}</Link></div>
-        <div className="feature" style={{ marginBottom: 44 }}>{top.slice(0, 2).map((c, i) => <CarCard key={c.id} car={c} sizes={i ? "(max-width:760px) 100vw, 38vw" : "(max-width:760px) 100vw, 62vw"} />)}</div>
+        <div className="feature">{top.slice(0, 2).map((c, i) => <CarCard key={c.id} car={c} sizes={i ? "(max-width:760px) 100vw, 38vw" : "(max-width:760px) 100vw, 62vw"} />)}</div>
         <div className="grid">{top.slice(2).map((c) => <CarCard key={c.id} car={c} />)}</div>
       </section>
       <section className="wrap" style={{ paddingBottom: "clamp(56px,8vw,120px)" }}>

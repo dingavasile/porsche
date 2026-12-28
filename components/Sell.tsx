@@ -79,7 +79,7 @@ export default function Sell() {
       <div className="row between"><button type="button" className="btn line" disabled={!step} onClick={() => go(step - 1)}>Înapoi</button><button className="btn" disabled={busy}>{step === 4 ? "Trimite spre aprobare" : "Continuă"}</button></div>
     </form></div>
     <aside className="preview" aria-label="Previzualizarea anunțului"><p className="soft small">Așa se vede anunțul tău</p>
-      <div className="shot">{photos[0] ? <Photo id={photos[0]} alt="Coperta anunțului" /> : <div className="ghost"><BodyShape name={f.body} /><span>Aici vine prima fotografie</span></div>}{f.type === "licitatie" && <span className="tag">Licitație, {f.days} zile</span>}</div>
+      <div className="shot">{photos[0] ? <Photo id={photos[0]} alt="Coperta anunțului" /> : <div className="ghost"><span>Aici vine prima fotografie</span></div>}{f.type === "licitatie" && <span className="tag">Licitație, {f.days} zile</span>}</div>
       <h3 className={name ? "" : "soft"}>{name || "Marca și modelul"}</h3><p className="soft num">{facts}</p>
       <p className={`num amount ${f.price ? "" : "soft"}`}>{f.price ? eur(+f.price) : "Prețul tău"}</p>
       <p className="soft small">{f.city || "Orașul"}, {f.kind === "juridic" ? f.name || "firma ta" : "persoană fizică"}</p>

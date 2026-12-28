@@ -5,6 +5,7 @@ import { eur, monthly } from "@/lib/format";
 import { useStore } from "@/lib/store";
 import CarCard, { carName } from "./CarCard";
 import Photo from "./Photo";
+import Rail from "./Rail";
 import Range from "./Range";
 
 const MONTHS = [24, 36, 48, 60, 72];
@@ -37,7 +38,7 @@ export default function FinanceStudio() {
           <fieldset className="field"><legend style={{ marginBottom: 8 }}>Perioadă, în luni</legend><div className="choice even">{MONTHS.map((n) => <label key={n}><input type="radio" name="luni" checked={months === n} onChange={() => setMonths(n)} />{n}</label>)}</div></fieldset>
         </div>
       </div>
-      <div className="strip" role="group" aria-label="Alege mașina">{cars.map((c) => <button key={c.id} type="button" aria-pressed={custom === null && c.id === car?.id} onClick={() => { setId(c.id); setCustom(null); }}><Photo id={c.photos[0]} alt="" sizes="180px" /><span>{carName(c)}</span><span className="soft num">{eur(c.price)}</span></button>)}</div>
+      <Rail label="Alege mașina" title="Alege altă mașină">{cars.map((c) => <button key={c.id} type="button" aria-pressed={custom === null && c.id === car?.id} onClick={() => { setId(c.id); setCustom(null); }}><Photo id={c.photos[0]} alt="" sizes="180px" /><span>{carName(c)}</span><span className="soft num">{eur(c.price)}</span></button>)}</Rail>
 
       <section className="sum" aria-labelledby="total">
         <div className="head"><h2 id="total">Din ce se face totalul</h2><p className="num sumtotal">{eur(total)}</p></div>
@@ -48,7 +49,7 @@ export default function FinanceStudio() {
 
       <section>
         <div className="head"><h2>Mașini cu rate apropiate</h2><Link className="link" href="/masini">Toate mașinile</Link></div>
-        <div className="grid">{near.map(([c, r]) => <div key={c.id} className="stack" style={{ gap: 10, alignContent: "start" }}><CarCard car={c} /><p className="tag num" style={{ justifySelf: "start" }}>{eur(r)} pe lună</p></div>)}</div>
+        <div className="grid">{near.map(([c, r]) => <CarCard key={c.id} car={c} note={`${eur(r)} pe lună`} />)}</div>
       </section>
     </div>
   );
