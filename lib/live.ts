@@ -51,7 +51,7 @@ const TEXTS: [RegExp, string][] = [
   [/invalid login/i, "E-mailul sau parola nu sunt corecte."], [/not confirmed/i, "Confirmă întâi adresa din e-mailul primit."],
   [/rate limit|security purposes|too many/i, "Prea multe încercări. Așteaptă puțin și încearcă din nou."], [/password.*(least|short|weak|contain|pwned)|weak/i, "Alege o parolă mai puternică, de cel puțin 10 caractere."],
   [/current password|current_password/i, "Parola actuală nu este corectă."], [/aal2|insufficient/i, "Intră întâi în Administrare cu codul din telefon, apoi schimbă parola."],
-  [/different from the old/i, "Alege o parolă diferită de cea veche."], [/not authorized|sending/i, "E-mailul de confirmare nu a putut fi trimis."], [/totp|mfa|factor/i, "Codul nu este corect. Folosește codul afișat acum în aplicație."],
+  [/different from the old/i, "Alege o parolă diferită de cea veche."], [/not authorized|sending|hook|nu a putut fi trimis/i, "E-mailul nu a putut fi trimis. Încearcă din nou peste câteva minute."], [/totp|mfa|factor/i, "Codul nu este corect. Folosește codul afișat acum în aplicație."],
   [/limita_anunturi/, "Ai atins limita de anunțuri din cont. Marchează o mașină ca vândută sau cere o limită mai mare."], [/cont_suspendat/, "Contul este suspendat. Vezi motivul în contul tău."], [/dotare_invalida/, "O dotare are un text prea scurt sau prea lung."], [/istoric_invalid/, "Un rând din istoric nu este corect. Verifică anul, kilometrii și textul."], [/fotografie_invalida|row-level|mime|size/i, "O fotografie nu a putut fi salvată. Scoate-o și încearcă din nou."],
   [/fara_cont|JWT|session/i, "Sesiunea a expirat. Intră din nou în cont."], [/fetch|network/i, "Nu există conexiune cu serverul. Încearcă din nou."],
 ];

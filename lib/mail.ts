@@ -1,4 +1,4 @@
-// Designul și textele e-mailurilor. Îl folosesc serverul (app/api/email) și generatorul supabase/email/build.mjs, de aceea importul are extensie.
+// Designul și textele e-mailurilor. Le folosesc serverul (app/api) și generatorul supabase/email/build.mjs, de aceea importul are extensie.
 import { OPERATOR, SITE } from "./site.ts";
 const { name: NAME, url: URL_SITE } = SITE, { name: FIRM, cvr: CVR, email: MAIL } = OPERATOR;
 export const HELP = `<a href="mailto:${MAIL}" style="color:#0b5a45;text-decoration:underline">${MAIL}</a>`;
@@ -45,4 +45,40 @@ export const LISTING = {
 export function listingMail(kind: keyof typeof LISTING, c: ListingInfo, img = `${URL_SITE}/email`) {
   const { subject, ...m } = LISTING[kind](c);
   return { subject: subject.replace(/[\r\n]+/g, " "), html: shell({ ...m, photo: { src: esc(c.photo), alt: esc(c.name), name: esc(c.name), spec: esc(c.spec) }, home: URL_SITE, img }) };
+}
+
+// Mesajele de cont
+/** Valorile intră în HTML așa cum sunt: `accountMail` le curăță, iar generatorul pune aici variabilele Supabase. */
+export type AccountInfo = { email: string; newEmail: string; oldEmail: string; code: string; phone: string; oldPhone: string; provider: string };
+type AccountText = Omit<Mail, "link" | "showLink" | "why" | "home" | "img"> & { subject: string; type?: string; toAccount?: boolean };
+const b = (d: AccountInfo) => `<strong style="color:#0d0f10">${d.email}</strong>`;
+const ONCE = "Linkul expiră în scurt timp și poate fi folosit o singură dată.";
+const ALERT = `Dacă nu ai fost tu, schimbă imediat parola și scrie-ne la ${HELP}.`, OK = "Dacă ai fost tu, nu trebuie să faci nimic.";
+/** Cheia este adresa șablonului în Supabase; type este tipul verificat de /confirmare. */
+export const ACCOUNT = {
+  "confirm-sign-up": (d) => ({ subject: `Confirmă adresa de e-mail pentru ${NAME}`, icon: "mail", title: "Confirmă adresa de e-mail", pre: "Mai ai un singur pas și contul este activ.", body: `Mai ai un singur pas ca să poți adăuga anunțuri. Confirmă adresa ${b(d)}.`, items: [["check", "Cont creat", "Datele tale sunt salvate", 1], ["mail", "Confirmă adresa", "Apeși butonul de mai jos", 0], ["car", "Adaugă mașina", "Fotografii, istoric și preț", 0]], cta: "Confirmă adresa", type: "email", note: `${ONCE} Dacă nu ai creat tu contul, ignoră mesajul.` }),
+  "invite-user": (d) => ({ subject: `Ai fost invitat pe ${NAME}`, icon: "user", title: "Contul tău te așteaptă", pre: "Acceptă invitația și alege-ți parola.", body: `Ai primit o invitație pentru adresa ${b(d)}.`, items: [["mail", "Accepți invitația", "Apeși butonul de mai jos", 0], ["lock", "Alegi o parolă", "Din contul tău", 0], ["car", "Adaugi mașina", "Fotografii, istoric și preț", 0]], cta: "Acceptă invitația", type: "invite", note: `${ONCE} Dacă nu te așteptai la invitație, ignoră mesajul.` }),
+  "magic-link-or-otp": (d) => ({ subject: `Linkul tău de intrare în ${NAME}`, icon: "enter", title: "Intră în cont", pre: "Intri direct din acest mesaj, fără parolă.", body: `Folosește butonul de mai jos ca să intri în contul ${b(d)}.`, items: [["key", "Fără parolă", "Linkul te autentifică direct", 0], ["shield", "Doar pentru tine", "Nu trimite linkul nimănui", 0]], cta: "Intră în cont", type: "magiclink", note: `${ONCE} Dacă nu l-ai cerut tu, ignoră mesajul.` }),
+  "change-email-address": (d) => ({ subject: "Confirmă noua adresă de e-mail", icon: "mail", title: "Confirmă noua adresă", pre: "Schimbarea se face doar după confirmare.", body: "Ai cerut schimbarea adresei de e-mail a contului.", items: [["user", d.email, "Adresa actuală", 0], ["mail", d.newEmail, "Adresa nouă", 0]], cta: "Confirmă schimbarea", type: "email_change", note: `${ONCE} Dacă nu ai cerut tu schimbarea, nu apăsa butonul și scrie-ne la ${HELP}.` }),
+  "reset-password": (d) => ({ subject: "Alege o parolă nouă", icon: "lock", title: "Alege o parolă nouă", pre: "Ai cerut resetarea parolei.", body: `Am primit o cerere de resetare a parolei pentru contul ${b(d)}.`, items: [["check", "Cerere primită", "Linkul este pregătit", 1], ["lock", "Alegi parola", "Apeși butonul de mai jos", 0], ["enter", "Intri în cont", "Folosești parola nouă", 0]], cta: "Alege parola", type: "recovery", note: `${ONCE} Dacă nu ai cerut resetarea, ignoră mesajul. Parola actuală rămâne valabilă.` }),
+  "reauthentication": (d) => ({ subject: "Codul tău de verificare", icon: "shield", title: "Codul tău de verificare", pre: "Scrie codul pe site ca să continui.", body: "Scrie codul pe site ca să confirmi că ești tu.", code: d.code, items: [["clock", "Expiră repede", "Folosește-l acum", 0], ["lock", "Doar pentru tine", "Noi nu îți cerem niciodată codul", 0]], note: "Dacă nu ai cerut tu codul, schimbă parola." }),
+  "password-changed": (d) => ({ subject: "Parola contului a fost schimbată", icon: "lock", title: "Parola a fost schimbată", pre: OK, body: `Parola contului ${b(d)} tocmai a fost schimbată.`, items: [["check", "Ai fost tu?", "Nu trebuie să faci nimic", 1], ["alert", "Nu ai fost tu?", "Folosește „Am uitat parola” din pagina de intrare", 0]], cta: "Mergi la cont", toAccount: true, note: `Ai nevoie de ajutor? Scrie-ne la ${HELP}.` }),
+  "email-address-changed": (d) => ({ subject: "Adresa de e-mail a contului a fost schimbată", icon: "mail", title: "Adresa de e-mail a fost schimbată", pre: "De acum intri în cont cu adresa nouă.", body: `De acum intri în cont cu adresa nouă. ${OK}`, items: [["user", d.oldEmail, "Adresa veche", 0], ["check", d.email, "Adresa nouă", 1]], note: `Dacă nu ai fost tu, scrie-ne imediat la ${HELP}.` }),
+  "phone-number-changed": (d) => ({ subject: "Numărul de telefon al contului a fost schimbat", icon: "phone", title: "Telefonul a fost schimbat", pre: OK, body: `Numărul de telefon al contului ${b(d)} a fost schimbat. ${OK}`, items: [["phone", d.oldPhone, "Numărul vechi", 0], ["check", d.phone, "Numărul nou", 1]], cta: "Verifică datele", toAccount: true, note: ALERT }),
+  "sign-in-method-linked": (d) => ({ subject: "Ai o metodă nouă de intrare în cont", icon: "link", title: "Metodă nouă de intrare", pre: "Contul tău are o metodă nouă de intrare.", body: `Poți intra acum în contul ${b(d)} și prin serviciul de mai jos. ${OK}`, items: [["check", d.provider, "Serviciu adăugat", 1]], cta: "Mergi la cont", toAccount: true, note: ALERT }),
+  "sign-in-method-removed": (d) => ({ subject: "O metodă de intrare în cont a fost scoasă", icon: "link", title: "Metodă de intrare scoasă", pre: "O metodă de intrare nu mai este activă.", body: `Nu mai poți intra în contul ${b(d)} prin serviciul de mai jos. ${OK}`, items: [["alert", d.provider, "Serviciu scos", 0]], cta: "Mergi la cont", toAccount: true, note: ALERT }),
+  "mfa-method-added": (d) => ({ subject: "Verificarea în doi pași a fost activată", icon: "shield", title: "Verificare în doi pași activată", pre: "Contul tău este mai bine protejat.", body: `La contul ${b(d)} a fost adăugată o metodă nouă de verificare.`, items: [["check", "Protecție activă", "Contul cere și un cod la verificare", 1], ["key", "Păstrează aplicația", "Vei avea nevoie de codurile ei", 0]], cta: "Mergi la cont", toAccount: true, note: ALERT }),
+  "mfa-method-removed": (d) => ({ subject: "O metodă de verificare a fost scoasă din cont", icon: "alert", title: "Metodă de verificare scoasă", pre: "Verifică dacă ai făcut tu schimbarea.", body: `Din contul ${b(d)} a fost scoasă o metodă de verificare în doi pași.`, items: [["check", "Ai fost tu?", "Nu trebuie să faci nimic", 1], ["alert", "Nu ai fost tu?", "Schimbă parola și scrie-ne", 0]], cta: "Mergi la cont", toAccount: true, note: ALERT }),
+} satisfies Record<string, (d: AccountInfo) => AccountText>;
+export type AccountKind = keyof typeof ACCOUNT;
+/** link: adresa butonului de confirmare; home: adresa site-ului; img: folderul cu iconițe. */
+export function accountHtml(kind: AccountKind, d: AccountInfo, link: string, home: string, img: string) {
+  const { subject, type, toAccount, ...m }: AccountText = ACCOUNT[kind](d);
+  return { subject, html: shell({ ...m, link: toAccount ? `${home}/cont` : link, showLink: !!type, home, img, why: `Ai primit acest mesaj pentru că are legătură cu un cont de pe ${NAME}.` }) };
+}
+const clean = (d: Partial<AccountInfo>) => { const v = (k: keyof AccountInfo) => esc(d[k]); return { email: v("email"), newEmail: v("newEmail"), oldEmail: v("oldEmail"), code: v("code"), phone: v("phone"), oldPhone: v("oldPhone"), provider: v("provider") }; };
+/** Mesajul gata de trimis. Linkul duce mereu la site-ul nostru, indiferent ce adresă cere apelantul. */
+export function accountMail(kind: AccountKind, d: Partial<AccountInfo>, hash = "") {
+  const type = (ACCOUNT[kind](clean(d)) as AccountText).type;
+  return accountHtml(kind, clean(d), `${URL_SITE}/confirmare?token_hash=${encodeURIComponent(hash)}&amp;type=${type}`, URL_SITE, `${URL_SITE}/email`);
 }

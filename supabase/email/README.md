@@ -1,9 +1,21 @@
 # E-mailurile de cont
 
+Trimiterea se face din site, direct prin Resend: Supabase cheamă `/api/cont-email` („Send Email Hook”), ruta verifică semnătura, alege textul din `lib/mail.ts` și trimite. Codul: `lib/hook.ts`, `lib/resend.ts`. Cât timp hook-ul este oprit, Supabase trimite singur, cu șabloanele din `acum/`.
+
+Pornire, **după** publicarea versiunii cu `/api/cont-email`, `/confirmare` și `public/email`:
+
+1. Proprietarul pune în Vercel `RESEND_API_KEY` (cheie doar cu drept de trimitere pentru `mail.dingavasile.ro`).
+2. Supabase, Authentication > Auth Hooks > Send Email, tip HTTPS, adresa `https://auto.dingavasile.ro/api/cont-email`. Proprietarul generează secretul și îl pune în Vercel ca `SEND_EMAIL_HOOK_SECRET`, cu tot cu `v1,whsec_`.
+3. Publicare din nou și abia apoi se activează hook-ul; altfel, conturile noi și resetările de parolă dau eroare.
+4. Probă: resetare de parolă și cont nou. Dacă ceva nu merge, se oprește hook-ul și Supabase trimite iar singur.
+
+Alertele de securitate pleacă doar dacă sunt activate separat în Supabase.
+
+## Rezerva din Supabase
+
 Design comun, cu iconițe și casetă verde: `lib/mail.ts`. Toate mesajele se generează cu `node supabase/email/build.mjs`; subiectele celor 13 e-mailuri de cont sunt în același fișier. Numele site-ului și datele firmei vin din `lib/site.ts`; după orice schimbare se generează din nou și se copiază în Supabase.
 
-- `acum/`: linkul standard Supabase și iconițele din folderul public `email` (Supabase Storage). Acestea sunt puse în proiectul „auto” din 27.12.2026.
-- `final/`: butoane către `/confirmare` și iconițe de pe site. Se pun **după** publicarea versiunii care conține pagina și `public/email`.
+- `acum/`: linkul standard Supabase și iconițele din folderul public `email` (Supabase Storage). Sunt puse în proiectul „auto”, cu numele Strada 9, din 28.12.2026.
 - `anunturi/`: exemple cu date inventate pentru cele 5 mesaje despre anunțuri, cu fotografia mașinii (textele sunt în `lib/mail.ts`).
 - Iconițele PNG se desenează cu `node supabase/email/iconite.mjs` în `public/email`. O iconiță nouă se încarcă și în folderul `email` din Supabase, cât timp folosim `acum/`.
 
@@ -33,7 +45,7 @@ Baza pune un mesaj în `mail_queue` la fiecare schimbare de stare a unui anunț.
 
 Pornire, după publicare (`public/email` trebuie să fie deja pe site):
 
-1. Se rulează migrarea `20261227190000_emailuri_anunturi.sql` în proiectul „auto”.
+1. Migrarea `20261227190000_emailuri_anunturi.sql` (rulată în „auto” pe 28.12.2026).
 2. Proprietarul creează în Resend o cheie nouă, doar cu drept de trimitere pentru `mail.dingavasile.ro`, și o pune în Vercel ca `RESEND_API_KEY`.
 3. Proprietarul generează un text aleator lung (`openssl rand -hex 32`) și îl pune în Vercel ca `MAIL_QUEUE_KEY`. Amprenta lui (`printf %s "TEXTUL" | shasum -a 256`) se scrie în bază: `insert into public.mail_key (hash) values ('AMPRENTA');`
 4. Publicare din nou, apoi un anunț de probă. Fără aceste chei, site-ul merge normal, dar mesajele nu pleacă.
