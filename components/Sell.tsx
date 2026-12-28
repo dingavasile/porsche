@@ -5,13 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import { BODIES, type Car, FUELS } from "@/lib/data";
 import { cleanVin, eur, km, validCui, validVin } from "@/lib/format";
 import { actions, currentSeller, useStore } from "@/lib/store";
-import { Close } from "./Icons";
+import { BodyShape, Close, FuelIcon } from "./Icons";
 import FilePick from "./FilePick";
 import Photo from "./Photo";
 
 const STEPS = ["Mașina", "Detalii", "Fotografii", "Preț și contact", "Verificare"];
 const blank = { make: "", model: "", trim: "", year: "", km: "", fuel: "Benzină", body: "Coupe", gearbox: "Automată", hp: "", color: "", city: "", vin: "", owners: "1", text: "", kind: "fizic", name: "", cui: "", phone: "", type: "fix", price: "", days: "3" };
 type F = typeof blank;
+const MAKES = ["Porsche", "BMW", "Mercedes-AMG", "Audi", "Ferrari", "Bentley", "Land Rover"];
+const COLORS: [string, string][] = [["Negru", "#15181a"], ["Gri", "#73797d"], ["Argintiu", "#c9ced1"], ["Alb", "#ffffff"], ["Albastru", "#23457a"], ["Roșu", "#a3271c"], ["Verde", "#1f4d3a"], ["Bej", "#cdbb9c"]];
 
 /** Micșorează poza în browser, ca să încapă în stocarea demo. */
 async function shrink(file: File): Promise<string> {
@@ -57,20 +59,29 @@ export default function Sell() {
   };
   const inp = (k: keyof F, label: string, o: { hint?: string; numeric?: boolean; full?: boolean; type?: string } = {}) =>
     <label className={`field ${o.full ? "full" : ""}`}>{label}<input value={f[k]} type={o.type} inputMode={o.numeric ? "numeric" : undefined} aria-invalid={!!err[k]} aria-describedby={`${k}-e`} onChange={(e) => setF({ ...f, [k]: o.numeric ? e.target.value.replace(/\D/g, "") : e.target.value })} /><span id={`${k}-e`} className={err[k] ? "err" : "hint"}>{err[k] ?? o.hint}</span></label>;
-  const pick = (k: keyof F, label: string, opts: readonly (string | [string, string])[], lock?: boolean) =>
-    <fieldset className="field full" disabled={lock}><legend style={{ marginBottom: 8 }}>{label}</legend><div className="choice">{opts.map((o) => { const [v, t] = typeof o === "string" ? [o, o] : o; return <label key={v}><input type="radio" name={k} checked={f[k] === v} onChange={() => setF({ ...f, [k]: v })} />{t}</label>; })}</div></fieldset>;
+  const pick = (k: keyof F, label: string, opts: readonly (string | [string, string])[], lock?: boolean, art?: (v: string) => React.ReactNode) =>
+    <fieldset className="field full" disabled={lock}><legend style={{ marginBottom: 8 }}>{label}</legend><div className={`choice ${art ? "art" : ""}`}>{opts.map((o) => { const [v, t] = typeof o === "string" ? [o, o] : o; return <label key={v}><input type="radio" name={k} checked={f[k] === v} onChange={() => setF({ ...f, [k]: v })} />{art?.(v)}{t}</label>; })}</div></fieldset>;
   if (done) return <div className="wrap page"><div className="empty"><h1>Anunțul a fost trimis</h1><p className="lead">Apare pe site după ce îl aprobă un administrator. În demo, îl poți aproba chiar tu din rolul Administrator.</p><div className="row"><Link className="btn" href="/cont">Vezi contul</Link><button className="btn line" onClick={() => { setF(blank); setPhotos([]); setStep(0); setDone(false); }}>Adaugă altă mașină</button></div></div></div>;
-  return <div className="wrap page"><div className="narrow">
-    <h1 style={{ marginBottom: 32 }}>Vinde mașina</h1>
+  const name = [f.make, f.model, f.trim].filter(Boolean).join(" ");
+  const facts = [f.year, f.km && km(+f.km), f.hp && `${f.hp} CP`, f.fuel.toLowerCase()].filter(Boolean).join(", ");
+  return <div>
+    <section className="banner"><Photo id="1760040528216-ed7dc6eeb068" alt="" eager /><div className="wrap"><h1>Vinde mașina</h1><p>Cinci pași, iar anunțul prinde formă pe măsură ce completezi.</p></div></section>
+    <div className="wrap page sell"><div>
     <ol className="steps">{STEPS.map((s, i) => <li key={s} className={i <= step ? "on" : ""} aria-current={i === step ? "step" : undefined}>{s}</li>)}</ol>
     <form ref={form} onSubmit={next} noValidate className="stack" style={{ gap: 28 }}>
       <h2 ref={title} tabIndex={-1} style={{ outline: "none" }}>{STEPS[step]}</h2>
-      {step === 0 && <div className="form">{inp("make", "Marcă")}{inp("model", "Model")}{inp("trim", "Versiune", { hint: "Opțional" })}{inp("year", "An fabricație", { numeric: true })}{inp("km", "Kilometri", { numeric: true })}{inp("vin", "Serie VIN", { hint: "Opțional. Crește încrederea cumpărătorilor." })}{pick("fuel", "Combustibil", FUELS)}{pick("body", "Caroserie", BODIES)}</div>}
-      {step === 1 && <div className="form">{inp("hp", "Putere, în CP", { numeric: true })}{inp("color", "Culoare")}{inp("city", "Oraș")}{inp("owners", "Număr de proprietari", { numeric: true })}{pick("gearbox", "Cutie de viteze", ["Automată", "Manuală"])}<label className="field full">Descriere<textarea value={f.text} aria-invalid={!!err.text} aria-describedby="text-e" onChange={(e) => setF({ ...f, text: e.target.value })} /><span id="text-e" className={err.text ? "err" : "hint"}>{err.text ?? "Întreținere, dotări, defecte cunoscute."}</span></label></div>}
+      {step === 0 && <div className="form"><div className="full stack" style={{ gap: 10 }}><p className="field">Alege marca sau scrie-o mai jos</p><div className="chips">{MAKES.map((x) => <button key={x} type="button" aria-pressed={f.make === x} onClick={() => setF({ ...f, make: x })}>{x}</button>)}</div></div>{inp("make", "Marcă")}{inp("model", "Model")}{inp("trim", "Versiune", { hint: "Opțional" })}{inp("year", "An fabricație", { numeric: true })}{inp("km", "Kilometri", { numeric: true })}{inp("vin", "Serie VIN", { hint: "Opțional. Crește încrederea cumpărătorilor." })}{pick("body", "Caroserie", BODIES, false, (v) => <BodyShape name={v} />)}{pick("fuel", "Combustibil", FUELS, false, (v) => <FuelIcon name={v} />)}</div>}
+      {step === 1 && <div className="form"><div className="full stack" style={{ gap: 10 }}><p className="field">Culoarea</p><div className="swatches">{COLORS.map(([x, c]) => <button key={x} type="button" aria-pressed={f.color === x} onClick={() => setF({ ...f, color: x })}><i style={{ background: c }} aria-hidden="true" />{x}</button>)}</div></div>{inp("color", "Culoare", { hint: "Alege mai sus sau scrie nuanța exactă." })}{inp("hp", "Putere, în CP", { numeric: true })}{inp("city", "Oraș")}{inp("owners", "Număr de proprietari", { numeric: true })}{pick("gearbox", "Cutie de viteze", ["Automată", "Manuală"])}<label className="field full">Descriere<textarea value={f.text} aria-invalid={!!err.text} aria-describedby="text-e" onChange={(e) => setF({ ...f, text: e.target.value })} /><span id="text-e" className={err.text ? "err" : "hint"}>{err.text ?? "Întreținere, dotări, defecte cunoscute."}</span></label></div>}
       {step === 2 && <div className="stack"><FilePick label={`Fotografii (${photos.length} din 8)`} button="Alege fotografii" hint="Sau trage-le aici. Prima devine coperta anunțului." accept="image/*" multiple disabled={busy || photos.length >= 8} onFiles={(x) => void add(x)} />{busy && <p role="status">Se pregătesc fotografiile.</p>}<div className="photos">{photos.map((p, i) => <div key={i}><Photo id={p} alt={`Fotografia ${i + 1}`} /><button type="button" className="icon" aria-label={`Șterge fotografia ${i + 1}`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}><Close /></button></div>)}</div></div>}
       {step === 3 && <div className="form">{pick("kind", "Vinzi ca", [["fizic", "Persoană fizică"], ["juridic", "Persoană juridică"]], !!me)}{inp("name", f.kind === "juridic" ? "Denumirea firmei" : "Nume")}{inp("phone", "Telefon", { type: "tel" })}{f.kind === "juridic" && inp("cui", "CUI", { full: true, hint: "Verificăm acum doar cifra de control. Administratorul confirmă firma." })}{pick("type", "Tip de vânzare", [["fix", "Preț fix"], ["licitatie", "Licitație"]])}{inp("price", f.type === "fix" ? "Preț, în euro" : "Preț de pornire, în euro", { numeric: true })}{f.type === "licitatie" && pick("days", "Durată", [["3", "3 zile"], ["7", "7 zile"], ["14", "14 zile"]])}</div>}
       {step === 4 && <div className="stack">{photos[0] && <div className="shot" style={{ maxWidth: 520 }}><Photo id={photos[0]} alt="Coperta anunțului" /></div>}<h3>{[f.make, f.model, f.trim].filter(Boolean).join(" ")}</h3><dl className="specs">{[["An", f.year], ["Kilometri", km(+f.km)], ["Putere", `${f.hp} CP`], ["Combustibil", f.fuel], ["Cutie", f.gearbox], ["Oraș", f.city], [f.type === "fix" ? "Preț" : "Pornire licitație", eur(+f.price)], ["Vânzător", f.name], ["Telefon", f.phone]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl><p>{f.text}</p></div>}
       {msg && <p className="err" role="alert">{msg}</p>}
       <div className="row between"><button type="button" className="btn line" disabled={!step} onClick={() => go(step - 1)}>Înapoi</button><button className="btn" disabled={busy}>{step === 4 ? "Trimite spre aprobare" : "Continuă"}</button></div>
-    </form></div></div>;
+    </form></div>
+    <aside className="preview" aria-label="Previzualizarea anunțului"><p className="soft small">Așa se vede anunțul tău</p>
+      <div className="shot">{photos[0] ? <Photo id={photos[0]} alt="Coperta anunțului" /> : <div className="ghost"><BodyShape name={f.body} /><span>Aici vine prima fotografie</span></div>}{f.type === "licitatie" && <span className="tag">Licitație, {f.days} zile</span>}</div>
+      <h3 className={name ? "" : "soft"}>{name || "Marca și modelul"}</h3><p className="soft num">{facts}</p>
+      <p className={`num amount ${f.price ? "" : "soft"}`}>{f.price ? eur(+f.price) : "Prețul tău"}</p>
+      <p className="soft small">{f.city || "Orașul"}, {f.kind === "juridic" ? f.name || "firma ta" : "persoană fizică"}</p>
+    </aside></div></div>;
 }

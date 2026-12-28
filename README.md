@@ -1,4 +1,4 @@
-# Dinga Auto
+# Strada 9
 
 Marketplace pentru mașini premium, construit cu Next.js și React. Este un prototip cu date demo.
 
