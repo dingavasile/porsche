@@ -39,6 +39,8 @@ export function vinDetails(v: string) {
   const years = i < 0 ? [] : [1980 + i, 2010 + i].filter((y) => y <= max);
   return { make: vinMake(v), region: REGION.find(([r]) => r.test(v))?.[1], year: years.length ? years.join(" sau ") : undefined };
 }
+/** Public se vede seria fără ultimele 6 caractere, ca să nu poată fi folosită la clonarea mașinii. La fel face și baza (vin_public). */
+export const maskVin = (v: string) => `${v.slice(0, 11)}******`;
 export const vinMake = (v: string) => WMI[v.slice(0, 3)];
 
 export function monthly(price: number, downPct: number, residualPct: number, months: number, rate: number) {

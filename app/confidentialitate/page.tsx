@@ -11,15 +11,16 @@ export default function Page() {
       ["Telefon, oraș, datele mașinii, VIN, fotografii, descriere", "Publicarea anunțului și contactul cu cumpărătorii", "Contractul cu tine"],
       ["Decizii de aprobare, motive, suspendări, note și condiții comerciale", "Administrarea clienților și aplicarea regulilor", "Contractul și interesul nostru legitim de a ține site-ul sigur"],
       ["Adresa IP și date tehnice din jurnalele serverelor", "Securitate și funcționare", "Interesul legitim"],
+      ["Amprentă calculată din adresa IP când ceri un număr de telefon", "Limitarea copierii în masă a telefoanelor", "Interesul legitim"],
       ["Mesajele și sesizările pe care ni le trimiți", "Răspuns și respectarea obligațiilor legale", "Obligație legală sau interes legitim"]]} />],
-    ["public", "Ce văd ceilalți", <><p>Numele afișat, tipul vânzătorului, orașul, datele mașinii, seria VIN, descrierea și fotografiile sunt publice după aprobare. Telefonul apare numai când un vizitator apasă „Arată telefonul”. Adresa de e-mail nu este publică.</p><p>Înainte să încarci fotografii, acoperă actele, adresele și persoanele care apar în ele.</p></>],
+    ["public", "Ce văd ceilalți", <><p>Numele afișat, tipul vânzătorului, orașul, datele mașinii, primele 11 caractere din seria VIN, descrierea și fotografiile sunt publice după aprobare. Telefonul apare numai când un vizitator apasă „Arată telefonul”. Adresa de e-mail nu este publică.</p><p>Înainte să încarci fotografii, acoperă actele, adresele și persoanele care apar în ele.</p></>],
     ["furnizori", "Cine ne ajută să ținem site-ul", <><Table head={["Furnizor", "Ce face", "Când primește date"]} rows={[
       ["Supabase", "Conturi, bază de date și fotografii; baza este găzduită în Frankfurt, Germania", "Când folosești site-ul"],
       ["Vercel", "Găzduirea paginilor", "La fiecare vizită"],
       ["Resend", "Trimiterea e-mailurilor despre cont și anunțuri; păstrează datele de cont și jurnalele în SUA", "Când îți confirmi contul, resetezi parola sau se schimbă starea unui anunț"],
       ["Unsplash", "Fotografiile anunțurilor marcate „Exemplu”", "Când se încarcă aceste fotografii"],
       ["WhatsApp", "Conversația cu vânzătorul", "Doar dacă apeși linkul de WhatsApp"]]} /><p>Unii furnizori sunt firme din SUA sau pot accesa date de acolo. Transferurile se bazează pe Cadrul UE-SUA privind confidențialitatea datelor ori pe clauzele contractuale standard. Nu vindem datele și nu le folosim pentru reclame.</p></>],
-    ["durata", "Cât le păstrăm", <><ul><li>Contul și datele de contact: până ceri închiderea contului.</li><li>Anunțul și fotografiile: până le ștergi sau până se închide contul.</li><li>Jurnalele furnizorilor: conform termenelor lor.</li><li>Documente cerute de lege, de exemplu facturile: cât prevede legea.</li></ul></>],
+    ["durata", "Cât le păstrăm", <><ul><li>Contul și datele de contact: până ceri închiderea contului.</li><li>Anunțul și fotografiile: până le ștergi sau până se închide contul.</li><li>Amprenta folosită la limitarea telefoanelor: aproximativ o zi, până la următoarea curățare automată.</li><li>Jurnalele furnizorilor: conform termenelor lor.</li><li>Documente cerute de lege, de exemplu facturile: cât prevede legea.</li></ul></>],
     ["browser", "Ce salvăm în browser", <><p>Nu folosim cookie-uri de reclamă sau de analiză. Păstrăm în browserul tău doar ce este necesar pentru funcțiile pe care le folosești:</p><Table head={["Ce", "Rol", "Durată"]} rows={[
       ["Sesiunea contului", "Te ține conectat", "Până ieși din cont"],
       ["Favorite și comparație", "Le regăsești la următoarea vizită", "Până le scoți sau golești datele browserului"],

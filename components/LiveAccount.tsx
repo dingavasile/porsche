@@ -10,6 +10,7 @@ import { LEGAL_DATE } from "@/lib/site";
 import { useStore } from "@/lib/store";
 import { StatusTag } from "./Account";
 import Ask from "./Ask";
+import Captcha, { CAPTCHA } from "./Captcha";
 import { carName } from "./CarCard";
 import { Check } from "./Icons";
 import Password from "./Password";
@@ -19,7 +20,7 @@ type Mode = "intra" | "nou" | "uitat";
 const TITLE: Record<Mode, string> = { intra: "Intră în cont", nou: "Creează cont", uitat: "Resetează parola" };
 const INTRO: Record<Mode, string> = { intra: "Vezi anunțurile tale și starea lor.", nou: "Îți trebuie doar ca să vinzi. Anunțurile se pot răsfoi fără cont.", uitat: "Îți trimitem un link cu care alegi o parolă nouă." };
 export function Login() {
-  const [mode, setMode] = useState<Mode>("intra"), [kind, setKind] = useState("fizic"), [err, setErr] = useState(""), [sent, setSent] = useState(""), [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<Mode>("intra"), [kind, setKind] = useState("fizic"), [err, setErr] = useState(""), [sent, setSent] = useState(""), [busy, setBusy] = useState(false), [token, setToken] = useState(""), [round, setRound] = useState(0);
   const go = (m: Mode) => { setMode(m); setErr(""); };
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = new FormData(e.currentTarget), s = (k: string) => String(f.get(k) ?? "").trim(), email = s("email"), password = String(f.get("password") ?? "");
@@ -30,13 +31,14 @@ export function Login() {
       if (password.length < 10) return setErr("Parola are nevoie de cel puțin 10 caractere.");
       if (!f.get("terms")) return setErr("Acceptă termenii ca să creezi contul.");
     } else if (mode === "intra" && !password) return setErr("Scrie parola.");
+    if (CAPTCHA && !token) return setErr("Așteaptă verificarea anti-robot, apoi apasă din nou.");
     setBusy(true); setErr("");
-    const to = `${location.origin}/cont`, auth = sb().auth;
+    const to = `${location.origin}/cont`, auth = sb().auth, captchaToken = token || undefined;
     try {
-      const { error } = mode === "intra" ? await auth.signInWithPassword({ email, password }) : mode === "uitat" ? await auth.resetPasswordForEmail(email, { redirectTo: to })
-        : await auth.signUp({ email, password, options: { emailRedirectTo: to, data: { kind, name: s("name"), terms: LEGAL_DATE, ...(kind === "juridic" ? { cui: s("cui") } : {}) } } });
+      const { error } = mode === "intra" ? await auth.signInWithPassword({ email, password, options: { captchaToken } }) : mode === "uitat" ? await auth.resetPasswordForEmail(email, { redirectTo: to, captchaToken })
+        : await auth.signUp({ email, password, options: { captchaToken, emailRedirectTo: to, data: { kind, name: s("name"), terms: LEGAL_DATE, ...(kind === "juridic" ? { cui: s("cui") } : {}) } } });
       if (error) setErr(explain(error)); else if (mode !== "intra") setSent(mode === "nou" ? `Dacă adresa ${email} nu are deja cont, ai primit un e-mail. Apasă linkul din el ca să activezi contul.` : `Dacă există un cont pentru ${email}, ai primit un link de resetare.`);
-    } catch (x) { setErr(explain(x)); } finally { setBusy(false); }
+    } catch (x) { setErr(explain(x)); } finally { setBusy(false); setToken(""); setRound((n) => n + 1); }
   };
   if (sent) return <div className="empty"><h1>Verifică e-mailul</h1><p className="lead" role="status">{sent}</p><button className="btn line" onClick={() => { setSent(""); go("intra"); }}>Înapoi la autentificare</button></div>;
   return <div className="duo"><div className="auth stack"><div className="stack" style={{ gap: 8 }}><h1>{TITLE[mode]}</h1><p className="soft">{INTRO[mode]}</p></div>
@@ -46,6 +48,7 @@ export function Login() {
       <label className="field">E-mail<input name="email" type="email" autoComplete="email" /></label>
       {mode !== "uitat" && <Password name="password" label="Parolă" fresh={mode === "nou"} hint={mode === "nou" ? "Cel puțin 10 caractere." : undefined} />}
       {mode === "nou" && <><label className="check"><input type="checkbox" name="terms" /><span>Am cel puțin 18 ani și accept <Link className="link" href="/termeni" target="_blank">termenii</Link>.</span></label><p className="hint soft small">Cum folosim datele găsești în <Link className="link" href="/confidentialitate" target="_blank">politica de confidențialitate</Link>.</p></>}
+      <Captcha key={round} onToken={setToken} />
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn" disabled={busy}>{busy ? "Se trimite" : mode === "uitat" ? "Trimite linkul" : TITLE[mode]}</button>
     </form>

@@ -17,7 +17,7 @@ import Timeline from "./Timeline";
 
 const STEPS = ["Mașina", "Detalii", "Stare și dotări", "Fotografii", "Preț și contact", "Verificare"];
 const TIPS: [string, string][][] = [
-  [["Copiază datele din talon", "Marca, versiunea și anul trebuie să fie exact ca în acte."], ["Scrie rulajul de pe bord", "Cumpărătorul îl compară cu istoricul de la inspecții."], ["Adaugă seria VIN", "Este opțională, dar scurtează discuțiile de la început."]],
+  [["Copiază datele din talon", "Marca, versiunea și anul trebuie să fie exact ca în acte."], ["Scrie rulajul de pe bord", "Cumpărătorul îl compară cu istoricul de la inspecții."], ["Adaugă seria VIN", "Este opțională. Public se văd doar primele 11 caractere."]],
   [["Spune și defectele", "O zgârietură menționată în anunț nu mai e motiv de negociere la vizionare."], ["Menționează întreținerea", "Ultima revizie, distribuția, anvelopele și facturile pe care le ai."], ["Evită majusculele", "Un text scris normal se citește mai ușor."]],
   [["Bifează doar ce are mașina", "O dotare bifată greșit se vede imediat la vizionare."], ["Fii sincer la daune", "Cumpărătorul le poate afla din istoric. O reparație declarată inspiră încredere."], ["Pregătește dovezile", "Facturi de service, talon cu ITP valabil și certificatul de garanție."]],
   [["Fotografiază ziua", "Lumina naturală, fără soare puternic, arată culoarea reală."], ["Arată toată mașina", "Față, spate, ambele laturi, interior, bord cu kilometri și jante."], ["Acoperă datele personale", "Ai grijă să nu apară acte, adrese sau alte persoane."]],

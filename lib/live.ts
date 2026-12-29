@@ -22,24 +22,24 @@ export function sb() {
   }
   return client;
 }
-const COLS = "id,seller_id,seller_name,seller_kind,make,model,trim,year,price,km,fuel,body,gearbox,hp,color,city,owners,vin,text,photos,first_reg,cc,drive,euro,vat,service,damage,itp,warranty,whatsapp,equipment,history,hidden,seller_verified,status,reject_reason,created_at,published_at";
+const COLS = "id,seller_id,seller_name,seller_kind,make,model,trim,year,price,km,fuel,body,gearbox,hp,color,city,owners,vin_public,text,photos,first_reg,cc,drive,euro,vat,service,damage,itp,warranty,whatsapp,equipment,history,hidden,seller_verified,status,reject_reason,created_at,published_at";
 const photoLink = (path: string) => `${URL_}/storage/v1/object/public/fotografii/${path}`;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const toCar = (r: any): Car => ({ id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, sellerKind: r.seller_kind, make: r.make, model: r.model, trim: r.trim, year: r.year, price: r.price, km: r.km, fuel: r.fuel, body: r.body, gearbox: r.gearbox, hp: r.hp, color: r.color, city: r.city, owners: r.owners ?? undefined, vin: r.vin ?? undefined, text: r.text, phone: "", photos: r.photos.map(photoLink), firstReg: r.first_reg ?? undefined, cc: r.cc ?? undefined, drive: r.drive ?? undefined, euro: r.euro ?? undefined, vat: r.vat, service: r.service ?? undefined, damage: r.damage ?? undefined, itp: r.itp ?? undefined, warranty: r.warranty ?? undefined, whatsapp: r.whatsapp, equipment: r.equipment, history: r.history.length ? r.history.map((x: { year: number; km: number | null; text: string }) => ({ ...x, km: x.km ?? undefined })) : undefined, hidden: r.hidden, sellerVerified: r.seller_verified, status: r.status, rejectReason: r.reject_reason ?? undefined, createdAt: Date.parse(r.published_at ?? r.created_at) });
+const toCar = (r: any, vins: Record<string, string> = {}): Car => ({ id: r.id, sellerId: r.seller_id, sellerName: r.seller_name, sellerKind: r.seller_kind, make: r.make, model: r.model, trim: r.trim, year: r.year, price: r.price, km: r.km, fuel: r.fuel, body: r.body, gearbox: r.gearbox, hp: r.hp, color: r.color, city: r.city, owners: r.owners ?? undefined, vin: vins[r.id] ?? r.vin_public ?? undefined, text: r.text, phone: "", photos: r.photos.map(photoLink), firstReg: r.first_reg ?? undefined, cc: r.cc ?? undefined, drive: r.drive ?? undefined, euro: r.euro ?? undefined, vat: r.vat, service: r.service ?? undefined, damage: r.damage ?? undefined, itp: r.itp ?? undefined, warranty: r.warranty ?? undefined, whatsapp: r.whatsapp, equipment: r.equipment, history: r.history.length ? r.history.map((x: { year: number; km: number | null; text: string }) => ({ ...x, km: x.km ?? undefined })) : undefined, hidden: r.hidden, sellerVerified: r.seller_verified, status: r.status, rejectReason: r.reject_reason ?? undefined, createdAt: Date.parse(r.published_at ?? r.created_at) });
 
 export async function reload() {
   const mine = ++run, s = sb();
   try {
     const { data: { session } } = await s.auth.getSession(); const uid = session?.user.id;
-    const [list, prof, listed, level, acc] = await Promise.all([
+    const [list, prof, listed, level, acc, vins] = await Promise.all([
       s.from("listings").select(COLS).order("created_at", { ascending: false }).limit(1000),
       uid ? s.from("profiles").select("id,kind,name,phone,cui").eq("id", uid).maybeSingle() : null,
-      uid ? s.rpc("admin_listed") : null, uid ? s.auth.mfa.getAuthenticatorAssuranceLevel() : null, uid ? s.rpc("my_account") : null]);
+      uid ? s.rpc("admin_listed") : null, uid ? s.auth.mfa.getAuthenticatorAssuranceLevel() : null, uid ? s.rpc("my_account") : null, uid ? s.rpc("full_vins") : null]);
     if (mine !== run) return;
     if (list.error || prof?.error || listed?.error) throw list.error ?? prof?.error ?? listed?.error;
-    if (acc?.error) throw acc.error;
+    if (acc?.error || vins?.error) throw acc?.error ?? vins?.error;
     const isListed = listed?.data === true;
-    put({ ready: true, error: false, email: session?.user.email ?? "", since: session?.user.created_at ?? "", profile: prof?.data ?? null, account: (acc?.data as MyAccount | null) ?? null, listed: isListed, admin: isListed && level?.data?.currentLevel === "aal2", cars: list.data!.map(toCar) });
+    put({ ready: true, error: false, email: session?.user.email ?? "", since: session?.user.created_at ?? "", profile: prof?.data ?? null, account: (acc?.data as MyAccount | null) ?? null, listed: isListed, admin: isListed && level?.data?.currentLevel === "aal2", cars: list.data!.map((r) => toCar(r, vins?.data ?? undefined)) });
   } catch { if (mine === run) put({ ready: true, error: true }); }
 }
 let started = false;
@@ -52,6 +52,7 @@ const TEXTS: [RegExp, string][] = [
   [/rate limit|security purposes|too many/i, "Prea multe încercări. Așteaptă puțin și încearcă din nou."], [/password.*(least|short|weak|contain|pwned)|weak/i, "Alege o parolă mai puternică, de cel puțin 10 caractere."],
   [/current password|current_password/i, "Parola actuală nu este corectă."], [/aal2|insufficient/i, "Intră întâi în Administrare cu codul din telefon, apoi schimbă parola."],
   [/different from the old/i, "Alege o parolă diferită de cea veche."], [/not authorized|sending|hook|nu a putut fi trimis/i, "E-mailul nu a putut fi trimis. Încearcă din nou peste câteva minute."], [/totp|mfa|factor/i, "Codul nu este corect. Folosește codul afișat acum în aplicație."],
+  [/captcha/i, "Verificarea anti-robot nu a reușit. Încearcă din nou."], [/limita_zilnica/, "Ai trimis prea multe anunțuri astăzi. Încearcă din nou mâine."], [/limita_telefoane/, "Ai văzut multe numere de telefon într-un timp scurt. Încearcă din nou mai târziu."],
   [/limita_anunturi/, "Ai atins limita de anunțuri din cont. Marchează o mașină ca vândută sau cere o limită mai mare."], [/cont_suspendat/, "Contul este suspendat. Vezi motivul în contul tău."], [/dotare_invalida/, "O dotare are un text prea scurt sau prea lung."], [/istoric_invalid/, "Un rând din istoric nu este corect. Verifică anul, kilometrii și textul."], [/fotografie_invalida|row-level|mime|size/i, "O fotografie nu a putut fi salvată. Scoate-o și încearcă din nou."],
   [/fara_cont|JWT|session/i, "Sesiunea a expirat. Intră din nou în cont."], [/fetch|network/i, "Nu există conexiune cu serverul. Încearcă din nou."],
 ];
@@ -98,4 +99,8 @@ export async function removeListing(car: Car) {
   if (!e) await sb().storage.from("fotografii").remove(car.photos.map((p) => p.split("/fotografii/")[1])).catch(() => {});
   return e;
 }
-export async function phoneOf(listing: string): Promise<string> { try { return (await sb().rpc("listing_phone", { listing })).data ?? ""; } catch { return ""; } }
+/** Baza limitează câte numere diferite se pot vedea de la aceeași conexiune, de aceea întoarcem și motivul. */
+export async function phoneOf(listing: string): Promise<{ tel: string; err: string }> {
+  const err = "Telefonul nu a putut fi încărcat. Încearcă din nou.";
+  try { const r = await sb().rpc("listing_phone", { listing }); return r.data ? { tel: r.data, err: "" } : { tel: "", err: r.error ? explain(r.error) : err }; } catch { return { tel: "", err }; }
+}

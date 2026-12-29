@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { type Car, SEED_CARS } from "@/lib/data";
 import { grouped } from "@/lib/equipment";
-import { eur, km, kw, monthly, num, plural, showMonth, VAT } from "@/lib/format";
+import { eur, km, kw, maskVin, monthly, num, plural, showMonth, VAT } from "@/lib/format";
 import { LIVE, phoneOf, useLive } from "@/lib/live";
 import { SITE } from "@/lib/site";
 import { actions, BID_STEP, topBid, useStore } from "@/lib/store";
@@ -28,7 +28,7 @@ export default function Detail({ id }: { id: string }) {
     return <div className="wrap page"><div className="empty"><h1>Anunțul nu este disponibil</h1><p className="lead">A fost retras sau așteaptă aprobarea unui administrator.</p><Link className="btn" href="/masini">Vezi mașinile disponibile</Link></div></div>;
   const name = carName(car), dealer = dealers.find((d) => d.id === car.sellerId);
   const near = live.filter((c) => c.id !== id).sort((a, b) => Number(b.body === car.body) - Number(a.body === car.body) || Math.abs(a.price - car.price) - Math.abs(b.price - car.price)).slice(0, 3);
-  const specs: [string, string | undefined][] = [["An fabricație", String(car.year)], ["Prima înmatriculare", showMonth(car.firstReg)], ["Kilometri", km(car.km)], ["Putere", `${car.hp} CP (${kw(car.hp)} kW)`], ["Cilindree", car.cc ? `${num(car.cc)} cm³` : undefined], ["Combustibil", car.fuel], ["Cutie de viteze", car.gearbox], ["Tracțiune", car.drive], ["Normă de poluare", car.euro], ["Caroserie", car.body], ["Culoare", car.color], ["Serie VIN", car.vin]];
+  const specs: [string, string | undefined][] = [["An fabricație", String(car.year)], ["Prima înmatriculare", showMonth(car.firstReg)], ["Kilometri", km(car.km)], ["Putere", `${car.hp} CP (${kw(car.hp)} kW)`], ["Cilindree", car.cc ? `${num(car.cc)} cm³` : undefined], ["Combustibil", car.fuel], ["Cutie de viteze", car.gearbox], ["Tracțiune", car.drive], ["Normă de poluare", car.euro], ["Caroserie", car.body], ["Culoare", car.color], ["Serie VIN", car.vin && maskVin(car.vin)]];
   const state: [string, string | undefined][] = [["Proprietari", car.owners ? String(car.owners) : undefined], ["Istoric de service", car.service], ["Daune", car.damage], ["ITP valabil până în", showMonth(car.itp)], ["Garanție până în", showMonth(car.warranty)]];
   const full = (x: [string, string | undefined][]) => x.filter((r): r is [string, string] => !!r[1]), eq = grouped(car.equipment ?? []), many = car.photos.length;
   const step = (n: number) => setShot((s) => (s + n + many) % many);
@@ -79,8 +79,8 @@ function Sheet({ car, name, specs, state }: { car: Car; name: string; specs: [st
   return <div className="sheet"><button className="btn line wide" disabled={busy} onClick={() => void pdf()}>{busy ? "Se pregătește fișa" : "Descarcă fișa PDF"}</button><button className="btn line wide" onClick={() => void share()}>Trimite anunțul</button><p className="small soft" role="status">{msg || `${plural(car.photos.length, "fotografie", "fotografii")} în anunț`}</p><Link className="link small" href={`/contact?anunt=${car.id}`}>Semnalează anunțul</Link></div>;
 }
 function Phone({ id, whatsapp, name }: { id: string; whatsapp?: boolean; name: string }) {
-  const [tel, setTel] = useState(""), [err, setErr] = useState(false);
-  return tel ? <><a className="btn num" href={`tel:${tel}`}>{tel}</a>{whatsapp && <a className="btn line" target="_blank" rel="noreferrer" href={`https://wa.me/${tel.replace(/^(\+|00)/, "").replace(/^0/, "40")}?text=${encodeURIComponent(`Bună ziua, mă interesează ${name} de pe ${SITE.name}.`)}`}>Scrie pe WhatsApp</a>}</> : <><button className="btn" onClick={async () => { const t = await phoneOf(id); setTel(t); setErr(!t); }}>Arată telefonul</button>{err && <p className="err" role="alert">Telefonul nu a putut fi încărcat. Încearcă din nou.</p>}</>;
+  const [tel, setTel] = useState(""), [err, setErr] = useState("");
+  return tel ? <><a className="btn num" href={`tel:${tel}`}>{tel}</a>{whatsapp && <a className="btn line" target="_blank" rel="noreferrer" href={`https://wa.me/${tel.replace(/^(\+|00)/, "").replace(/^0/, "40")}?text=${encodeURIComponent(`Bună ziua, mă interesează ${name} de pe ${SITE.name}.`)}`}>Scrie pe WhatsApp</a>}</> : <><button className="btn" onClick={async () => { const r = await phoneOf(id); setTel(r.tel); setErr(r.err); }}>Arată telefonul</button>{err && <p className="err" role="alert">{err}</p>}</>;
 }
 function AuctionHead({ car }: { car: Car }) {
   const { bids } = useStore(); const b = bids[car.id] ?? [];

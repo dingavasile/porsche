@@ -58,7 +58,7 @@ export default function Home() {
         <ul className="trust">
           <li><h3>Anunțul</h3><p className="soft">Un administrator citește fiecare anunț și îl aprobă sau îl trimite înapoi, cu motivul scris.</p></li>
           <li><h3>Firma</h3><p className="soft">Dealerii primesc insigna „Verificat” abia după controlul CUI-ului.</p></li>
-          <li><h3>Mașina</h3><p className="soft">Seria VIN, numărul de proprietari și istoricul scris de vânzător apar în pagina anunțului.</p></li>
+          <li><h3>Mașina</h3><p className="soft">O parte din seria VIN, numărul de proprietari și istoricul scris de vânzător apar în pagina anunțului.</p></li>
         </ul>
       </section>
       <section className="wrap" style={{ paddingBottom: "clamp(56px,8vw,120px)" }}>
